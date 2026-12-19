@@ -29,7 +29,7 @@ interface PwaApp {
 export const PWA_APPS: Record<AppId, PwaApp> = {
   menu: { id: 'menu', name: 'Menu', tagline: 'Všechno na jednom místě', description: 'Rozcestník her a procvičování pro celou rodinu.', category: 'hub', accent: '#6d5dfc', path: '/menu/' },
   matematika: { id: 'matematika', name: 'Matematika', tagline: 'Počítání hrou', description: 'Sčítání, odčítání, násobení i dělení — příklady, hvězdičky a počítadlo.', category: 'learn', accent: '#7c5cff', path: '/matematika/' },
-  cestina: { id: 'cestina', name: 'Čeština', tagline: 'Čtení a psaní pro Adámka', description: 'Abeceda, slova, věty, poslech a psaní — krok za krokem.', category: 'learn', accent: '#e0479e', path: '/cestina/' },
+  cestina: { id: 'cestina', name: 'Čeština', tagline: 'Čtení a psaní hrou', description: 'Abeceda, slova, věty, poslech a psaní — krok za krokem.', category: 'learn', accent: '#e0479e', path: '/cestina/' },
   anglictina: { id: 'anglictina', name: 'Angličtina', tagline: 'Příprava na maturitu', description: 'Slovíčka, gramatika, čtení s porozuměním a cvičné testy k maturitě.', category: 'learn', accent: '#3b82f6', path: '/anglictina/' },
   tanky: { id: 'tanky', name: 'Tanky', tagline: 'Tanková bitva', description: 'Zamiř, vystřel a přechytrač soupeře v tankové bitvě.', category: 'play', accent: '#ef5350', path: '/tanky/' },
   ryby: { id: 'ryby', name: 'Ryby', tagline: 'Rybaření u nás doma', description: 'Nahoď prut a chytej české ryby — album úlovků, mise a odměny.', category: 'play', accent: '#0ea5e9', path: '/ryby/' },

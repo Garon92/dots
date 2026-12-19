@@ -87,7 +87,7 @@ export const APPS: readonly G92App[] = [
   {
     id: 'cestina',
     name: 'Čeština',
-    tagline: 'Čtení a psaní pro Adámka',
+    tagline: 'Čtení a psaní hrou',
     description: 'Abeceda, slova, věty, poslech a psaní — krok za krokem.',
     category: 'learn',
     accent: '#e0479e',

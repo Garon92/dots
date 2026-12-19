@@ -35,7 +35,7 @@ const IRREGULAR: Record<string, string> = {
 
 /**
  * Best-effort Czech vocative of a first name for greetings:
- * Adámek→Adámku, Adam→Adame, Petr→Petře, Pavel→Pavle, Tomáš→Tomáši, Dominik→Dominiku, Ema→Emo, Marie→Marie,
+ * Jeníček→Jeníčku, Adam→Adame, Petr→Petře, Pavel→Pavle, Tomáš→Tomáši, Dominik→Dominiku, Ema→Emo, Marie→Marie,
  * Zdeněk→Zdeňku, Ester→Ester.
  * Multi-word input and names already in vocative form are returned unchanged.
  */
@@ -90,7 +90,7 @@ const GREETINGS: Record<DayPart, string> = {
   evening: 'Dobrý večer',
 };
 
-/** "Dobré odpoledne, Adámku!" / "Dobré ráno!" / after midnight "Ahoj!" */
+/** "Dobré odpoledne, Jeníčku!" / "Dobré ráno!" / after midnight "Ahoj!" */
 export function greeting(name = '', d: Date = new Date()): string {
   const g = GREETINGS[dayPart(d)];
   const v = vocative(name);
