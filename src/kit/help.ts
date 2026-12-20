@@ -34,7 +34,7 @@ export interface HelpContent {
   extra?: string | Node;
 }
 
-/** "Jak hrát" for games, "Jak na to" for learning apps and the menu. */
+/** "Jak hrát" for games, "Jak na to" for learning apps. */
 export function helpTitle(appId?: string | null): string {
   const id = appId ?? (typeof document !== 'undefined' ? document.querySelector('g92-appbar')?.getAttribute('app') : null);
   return getApp(id)?.category === 'play' ? HELP_TITLE_GAME : HELP_TITLE_LEARN;

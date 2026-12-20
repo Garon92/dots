@@ -1,10 +1,11 @@
 /**
- * Cross-app activity log read by the menu ("Pokračovat", per-app stats).
+ * Cross-app activity log ("last opened", best score, progress). The family menu that showed it was retired
+ * on 2026-12-20; garon.cz/prenos/ still carries it over when an app moves to garon.cz.
  * Key: `g92:activity` → { [appId]: ActivityEntry }.
  *
  *   recordActivity('tanky');                                     // on app start: "last opened"
  *   recordActivity('tanky', { metric: { label: 'Rekord', value: 1200 } });
- *   recordActivity('matematika', { progress: 0.4, note: 'Násobilka 7' });
+ *   recordActivity('spojovacka', { progress: 0.4, note: 'Úroveň 7' });
  */
 import { readJSON, writeJSON } from './storage';
 
@@ -32,9 +33,9 @@ export interface ActivityEntry {
   metric?: ActivityMetric;
   /** 0..1 overall progress */
   progress?: number;
-  /** free text like "Úroveň 3" or "Násobilka 7" — shown first on the menu's "Pokračovat" card */
+  /** free text like "Úroveň 3" */
   note?: string;
-  /** deep link for "Pokračovat" (same app, e.g. "/matematika/#/uroven/7") */
+  /** deep link back into the same app, e.g. "/spojovacka/#/uroven/7" */
   href?: string;
 }
 

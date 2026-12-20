@@ -7,7 +7,7 @@
  *
  * Icons expected in public/: favicon.svg, pwa-192.png, pwa-512.png, pwa-maskable-512.png, apple-touch-icon.png
  * Generate them (from the registry icon + accent):
- *   node --experimental-strip-types ~/AI/garon92-pages/menu/kit/scripts/pwa-icons.mjs tanky ./public
+ *   node --experimental-strip-types ~/AI/Garon/g92-kit/kit/scripts/pwa-icons.mjs tanky ./public
  * and add to index.html <head>:
  *   <link rel="icon" href="/tanky/favicon.svg" type="image/svg+xml">   (Vite rewrites %BASE_URL% too)
  *   <link rel="apple-touch-icon" href="/tanky/apple-touch-icon.png">
@@ -16,7 +16,7 @@
  */
 // NB: no imports here — Vite's native config loader (future default) wants import paths with extensions,
 // which not every app tsconfig allows. The table below mirrors apps.ts; tests/pwa.test.ts keeps them in sync.
-type AppId = 'menu' | 'matematika' | 'cestina' | 'anglictina' | 'tanky' | 'ryby' | 'komari' | 'spojovacka' | 'dots';
+type AppId = 'anglictina' | 'tanky' | 'ryby' | 'komari' | 'spojovacka' | 'dots';
 interface PwaApp {
   id: AppId;
   name: string;
@@ -27,9 +27,6 @@ interface PwaApp {
   path: `/${string}/`;
 }
 export const PWA_APPS: Record<AppId, PwaApp> = {
-  menu: { id: 'menu', name: 'Menu', tagline: 'Všechno na jednom místě', description: 'Rozcestník her a procvičování pro celou rodinu.', category: 'hub', accent: '#6d5dfc', path: '/menu/' },
-  matematika: { id: 'matematika', name: 'Matematika', tagline: 'Počítání hrou', description: 'Sčítání, odčítání, násobení i dělení — příklady, hvězdičky a počítadlo.', category: 'learn', accent: '#7c5cff', path: '/matematika/' },
-  cestina: { id: 'cestina', name: 'Čeština', tagline: 'Čtení a psaní hrou', description: 'Abeceda, slova, věty, poslech a psaní — krok za krokem.', category: 'learn', accent: '#e0479e', path: '/cestina/' },
   anglictina: { id: 'anglictina', name: 'Angličtina', tagline: 'Příprava na maturitu', description: 'Slovíčka, gramatika, čtení s porozuměním a cvičné testy k maturitě.', category: 'learn', accent: '#3b82f6', path: '/anglictina/' },
   tanky: { id: 'tanky', name: 'Tanky', tagline: 'Tanková bitva', description: 'Zamiř, vystřel a přechytrač soupeře v tankové bitvě.', category: 'play', accent: '#ef5350', path: '/tanky/' },
   ryby: { id: 'ryby', name: 'Ryby', tagline: 'Rybaření u nás doma', description: 'Nahoď prut a chytej české ryby — album úlovků, mise a odměny.', category: 'play', accent: '#0ea5e9', path: '/ryby/' },
@@ -62,13 +59,13 @@ export interface G92PwaOverrides {
   extra?: Record<string, unknown>;
 }
 
-const MENU_TITLE = 'Garon92 – hry a učení';
-const MENU_SHORT_NAME = 'Hry a učení';
+/** Where "Menu" leads — the same as MENU_URL in nav.ts (no imports allowed in this file). */
+const MENU_URL = 'https://garon.cz/deti/';
 
 /** Family title format for <title> and the manifest: "‹Name› – ‹tagline›" (en dash). */
 export function pwaTitle(appId: AppId): string {
   const app = PWA_APPS[appId];
-  return app.id === 'menu' ? MENU_TITLE : `${app.name} – ${app.tagline}`;
+  return `${app.name} – ${app.tagline}`;
 }
 
 export function g92Pwa(appId: AppId, o: G92PwaOverrides = {}) {
@@ -84,7 +81,7 @@ export function g92Pwa(appId: AppId, o: G92PwaOverrides = {}) {
     manifest: {
       id: scope,
       name: o.name ?? pwaTitle(app.id),
-      short_name: o.shortName ?? (app.id === 'menu' ? MENU_SHORT_NAME : app.name),
+      short_name: o.shortName ?? app.name,
       description: o.description ?? app.description,
       lang: 'cs',
       dir: 'ltr' as const,
@@ -183,7 +180,7 @@ a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px
 <h1>Tahle stránka tu není</h1>
 <p>Možná se změnila adresa. Nevadí — pokračuj v aplikaci ${app.name}.</p>
 <a class="p" href="${app.path}">Zpět do aplikace</a>
-${app.id === 'menu' ? '' : '<a class="s" href="/menu/">Menu – všechny hry a cvičení</a>'}
+<a class="s" href="${MENU_URL}">Menu – všechny hry a cvičení</a>
 </main>
 </body>
 </html>

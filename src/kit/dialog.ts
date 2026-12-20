@@ -276,7 +276,7 @@ export interface SettingsDialogOptions {
   nameMode?: NameMode;
   /** @deprecated use nameMode: 'hidden' */
   hideName?: boolean;
-  /** show the "Předčítání" (automatic speech) switch; default: learning apps + menu */
+  /** show the "Předčítání" (automatic speech) switch; default: learning apps */
   showVoice?: boolean;
   /** one extra row at the end, "Další nastavení…", for apps with a long settings page */
   more?: { label?: string; href?: string; onClick?: () => void };

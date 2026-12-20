@@ -1,11 +1,11 @@
 /**
  * Registry of every app in the garon92 family. Single source of truth for names,
- * taglines, accents and icons — the menu, <g92-appbar> and PWA manifests read it.
+ * taglines, accents and icons — <g92-appbar>, overlays and PWA manifests read it.
  */
 
 export type AppCategory = 'learn' | 'play' | 'hub';
 
-export type AppId = 'menu' | 'matematika' | 'cestina' | 'anglictina' | 'tanky' | 'ryby' | 'komari' | 'spojovacka' | 'dots';
+export type AppId = 'anglictina' | 'tanky' | 'ryby' | 'komari' | 'spojovacka' | 'dots';
 
 export interface G92App {
   id: AppId;
@@ -22,7 +22,7 @@ export interface G92App {
   icon: string;
   /** Absolute path on garon92.github.io */
   path: `/${string}/`;
-  /** Optional small tags shown on menu cards */
+  /** Optional small tags (were shown on the family menu cards) */
   tags?: string[];
   /** Label of the headline metric the app reports via activity.ts (for empty states) */
   metricLabel?: string;
@@ -33,15 +33,6 @@ const svg = (body: string) =>
 const DUO = 'fill="currentColor" fill-opacity=".2"';
 
 export const ICONS = {
-  menu: svg(
-    `<rect x="3.5" y="3.5" width="7" height="7" rx="2.2" ${DUO}/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2" ${DUO}/>`,
-  ),
-  matematika: svg(
-    `<rect x="2.5" y="2.5" width="19" height="19" rx="5.5" ${DUO} stroke="none"/><path d="M8 5v6M5 8h6M13.5 8h5.5M5.5 14.5l5 5M10.5 14.5l-5 5M13.5 15.5h5.5M13.5 18.5h5.5"/>`,
-  ),
-  cestina: svg(
-    `<path d="M12 6.8C10.2 5.3 7.6 4.5 3.5 4.5v13.2c4.1 0 6.7.7 8.5 2.3 1.8-1.6 4.4-2.3 8.5-2.3V4.5c-4.1 0-6.7.8-8.5 2.3Z" ${DUO}/><path d="M12 6.8V20M6.5 9h2.5M6.5 12.5h2.5M15 9h2.5"/>`,
-  ),
   anglictina: svg(
     `<circle cx="12" cy="12" r="9" ${DUO}/><path d="M3 12h18M12 3c2.4 2.6 3.7 5.6 3.7 9s-1.3 6.4-3.7 9c-2.4-2.6-3.7-5.6-3.7-9S9.6 5.6 12 3Z"/>`,
   ),
@@ -63,38 +54,6 @@ export const ICONS = {
 } as const satisfies Record<AppId, string>;
 
 export const APPS: readonly G92App[] = [
-  {
-    id: 'menu',
-    name: 'Menu',
-    tagline: 'Všechno na jednom místě',
-    description: 'Rozcestník her a procvičování pro celou rodinu.',
-    category: 'hub',
-    accent: '#6d5dfc',
-    icon: ICONS.menu,
-    path: '/menu/',
-  },
-  {
-    id: 'matematika',
-    name: 'Matematika',
-    tagline: 'Počítání hrou',
-    description: 'Sčítání, odčítání, násobení i dělení — příklady, hvězdičky a počítadlo.',
-    category: 'learn',
-    accent: '#7c5cff',
-    icon: ICONS.matematika,
-    path: '/matematika/',
-    metricLabel: 'Příkladů',
-  },
-  {
-    id: 'cestina',
-    name: 'Čeština',
-    tagline: 'Čtení a psaní hrou',
-    description: 'Abeceda, slova, věty, poslech a psaní — krok za krokem.',
-    category: 'learn',
-    accent: '#e0479e',
-    icon: ICONS.cestina,
-    path: '/cestina/',
-    metricLabel: 'Hotovo',
-  },
   {
     id: 'anglictina',
     name: 'Angličtina',
@@ -169,10 +128,10 @@ export function getApp(id: string | null | undefined): G92App | undefined {
   return id ? (APP_BY_ID as Record<string, G92App | undefined>)[id] : undefined;
 }
 
-/** Family title format for <title>: "‹Name› – ‹tagline›" (en dash); the menu is "Garon92 – hry a učení". */
+/** Family title format for <title>: "‹Name› – ‹tagline›" (en dash). */
 export function appTitle(id: AppId, page?: string): string {
   const app = APP_BY_ID[id];
-  const base = id === 'menu' ? 'Garon92 – hry a učení' : `${app.name} – ${app.tagline}`;
+  const base = `${app.name} – ${app.tagline}`;
   return page ? `${page} · ${base}` : base;
 }
 

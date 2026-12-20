@@ -40,7 +40,7 @@ Každá tečka vidí sousedy do vzdálenosti *dosah*. Zblízka se všechny odstr
 
 ## Technika
 
-- **Vite 8 + TypeScript (strict)**, bez frameworku; sdílený design systém **g92 kit** (`src/kit/`, vendorovaný z `menu/kit`, needitovat).
+- **Vite 8 + TypeScript (strict)**, bez frameworku; sdílený design systém **g92 kit** (`src/kit/`, vendorovaný z `g92-kit` v repu `garon`, needitovat).
 - `src/sim/` – čistá logika: silový zákon, toroidní prostorová mřížka (buňka = dosah, dopředné sousední buňky → každá dvojice částic se počítá jen jednou), svět v typovaných polích seřazených podle buněk (cache), štětce, vlákna. Běží ve **Web Workeru** (přenos bufferů bez kopírování, back-pressure); bez workeru poběží v hlavním vlákně.
 - `src/render/` – **WebGL2** instancované kreslení do half-float bufferu (stopy nezávislé na obnovovací frekvenci, záře, vlákna jako měkké čáry, „papírový“ režim), záložní Canvas 2D; náhledy galerie se počítají v samostatném workeru.
 - `src/state/` – recepty světů, presety, URL kódování, palety, nastavení, úložiště (`g92:dots:*`).

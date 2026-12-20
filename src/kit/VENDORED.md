@@ -1,6 +1,6 @@
 # g92 kit (vendored copy)
 
-synced from menu/kit @ a3a19d0 — kit v0.7.2 — 2026-12-20 00:48
+synced from g92-kit/kit (repo garon) @ 918bb72 — kit v0.8.0 — 2026-12-20 05:58
 
-**Do not edit here.** Change `menu/kit/` in the menu repo and re-run
-`bash ~/AI/garon92-pages/menu/kit/sync.sh <app>`. Docs: menu/kit/README.md, style guide: /menu/kit.html
+**Do not edit here.** Change `g92-kit/kit/` in the garon repo (~/AI/Garon) and re-run
+`bash ~/AI/Garon/g92-kit/kit/sync.sh <app>`. Docs and tests: ~/AI/Garon/g92-kit (`npm test`).

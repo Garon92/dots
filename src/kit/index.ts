@@ -105,6 +105,7 @@ export {
   setLeaveGuard,
   confirmLeave,
   canLeave,
+  MENU_URL,
   goToMenu,
   cameFromMenu,
   isStandalone,

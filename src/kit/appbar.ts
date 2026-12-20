@@ -8,7 +8,7 @@
  * Attributes
  *   app          app id from apps.ts (name, icon, accent)            required
  *   heading      title override (default: app name)
- *   back         href of the back link (default "/menu/"; "none" hides it; hidden for app="menu" and in an
+ *   back         href of the back link (default MENU_URL = garon.cz/deti/; "none" hides it; hidden in an
  *                installed app launched on its own)
  *   back-label   text of the back link (default "Menu")
  *   fullscreen   show a fullscreen toggle; value may be a CSS selector of the element to fullscreen
@@ -40,7 +40,7 @@ import { openSettingsDialog } from './dialog';
 import { getHelp, showHelp, syncAppbarHelp } from './help';
 import { UI_ICONS } from './dom';
 import { LABELS } from './labels';
-import { goToMenu, menuLinkAvailable } from './nav';
+import { MENU_URL, goToMenu, menuLinkAvailable } from './nav';
 import { getSettings, resolvedTheme, setSettings, subscribeSettings } from './settings';
 import { sfx } from './sfx';
 import { safeStorage } from './storage';
@@ -246,7 +246,7 @@ export class G92Appbar extends HTMLElement {
     this.#root = this.attachShadow({ mode: 'open' });
     this.#root.innerHTML = `<style>${STYLE}</style>
 <header class="bar" part="bar">
-  <a class="back" part="back" href="/menu/"><span aria-hidden="true">${UI_ICONS.grid}</span><span class="label">${LABELS.menu}</span></a>
+  <a class="back" part="back" href="${MENU_URL}"><span aria-hidden="true">${UI_ICONS.grid}</span><span class="label">${LABELS.menu}</span></a>
   <slot name="start"></slot>
   <slot name="title"><div class="title" part="title"><span class="icon" part="icon" aria-hidden="true"></span><span class="name" part="name"></span><span class="name measure" aria-hidden="true"></span></div></slot>
   <div class="actions" part="actions">
@@ -292,7 +292,7 @@ export class G92Appbar extends HTMLElement {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       sfx.tap();
-      const href = this.#els.back.getAttribute('href') ?? '/menu/';
+      const href = this.#els.back.getAttribute('href') ?? MENU_URL;
       const ev = new CustomEvent('g92-back', { bubbles: true, composed: true, cancelable: true, detail: { href } });
       if (this.dispatchEvent(ev)) void goToMenu({ href });
     });
@@ -319,7 +319,7 @@ export class G92Appbar extends HTMLElement {
     this.#markOfflineReady();
     void document.fonts?.ready.then(() => this.#scheduleFit());
     const app = this.app;
-    if (!this.#recorded && app && app !== 'menu' && !this.hasAttribute('no-activity') && getApp(app)) {
+    if (!this.#recorded && app && !this.hasAttribute('no-activity') && getApp(app)) {
       this.#recorded = true;
       recordActivity(app);
     }
@@ -430,10 +430,10 @@ export class G92Appbar extends HTMLElement {
     e.name.textContent = title;
     e.measure.textContent = title;
     const back = this.getAttribute('back');
-    const customBack = Boolean(back && back !== 'none' && back !== '/menu/');
-    const hideBack = back === 'none' || (appId === 'menu' && !back) || (!customBack && !menuLinkAvailable());
+    const customBack = Boolean(back && back !== 'none' && back !== MENU_URL);
+    const hideBack = back === 'none' || (!customBack && !menuLinkAvailable());
     e.back.hidden = hideBack;
-    e.back.href = back && back !== 'none' ? back : '/menu/';
+    e.back.href = back && back !== 'none' ? back : MENU_URL;
     const backLabel = this.getAttribute('back-label') || 'Menu';
     e.backLabel.textContent = backLabel;
     e.back.setAttribute('aria-label', customBack ? `Zpět: ${backLabel}` : `${backLabel} – všechny hry a cvičení`);

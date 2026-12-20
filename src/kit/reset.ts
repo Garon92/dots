@@ -1,8 +1,8 @@
 /**
- * Reset an app completely — every app's "Smazat postup / Smazat všechna data" button must use this, so the
- * menu doesn't keep showing "Pokračovat" or daily counts for data that no longer exists.
+ * Reset an app completely — every app's "Smazat postup / Smazat všechna data" button must use this, so no
+ * activity entry or daily count survives for data that no longer exists.
  *
- *   if (await confirmDialog({ title: 'Smazat postup?', message: '…', danger: true })) { resetApp('cestina'); location.reload(); }
+ *   if (await confirmDialog({ title: 'Smazat postup?', message: '…', danger: true })) { resetApp('ryby'); location.reload(); }
  */
 import { clearActivity } from './activity';
 import { safeStorage } from './storage';
@@ -10,7 +10,7 @@ import { safeStorage } from './storage';
 /** Keys that describe the device, not the user's progress — kept on reset. */
 const KEEP = new Set(['offline']);
 
-/** Remove all `g92:<appId>:*` keys (store, daily goal/streak, per-app name…) and the app's menu activity. Returns removed keys. */
+/** Remove all `g92:<appId>:*` keys (store, daily goal/streak, per-app name…) and the app's activity entry. Returns removed keys. */
 export function resetApp(appId: string, opts: { keep?: string[] } = {}): string[] {
   const prefix = `g92:${appId}:`;
   const keep = new Set([...KEEP, ...(opts.keep ?? [])]);

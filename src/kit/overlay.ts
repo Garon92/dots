@@ -26,7 +26,7 @@ import { formatMetric } from './activity';
 import { plural } from './cz';
 import { setHelp } from './help';
 import { HELP_TITLE_GAME, LABELS, LABEL_ICONS } from './labels';
-import { goToMenu } from './nav';
+import { MENU_URL, goToMenu } from './nav';
 
 export type OverlayPromise<T> = Promise<T> & { el: HTMLElement; close: (value: T) => void };
 
@@ -95,7 +95,7 @@ export interface PauseOptions extends OverlayBaseOptions {
   quit?: boolean | string;
   /** hide "Menu" (e.g. when "Ukončit hru" is the way out) */
   noMenu?: boolean;
-  /** where "Menu" goes; null = just resolve 'menu' (default '/menu/') */
+  /** where "Menu" goes; null = just resolve 'menu' (default MENU_URL = garon.cz/deti/) */
   menuHref?: string | null;
   menuLabel?: string;
   stats?: { label: string; value: number | string }[];
@@ -119,7 +119,7 @@ export interface ResultsOptions extends OverlayBaseOptions {
   againLabel?: string;
   /** icon (SVG string) of the primary button; default UI_ICONS.restart — for "Další úroveň" use LABELS.next + LABEL_ICONS.next */
   againIcon?: string;
-  /** where "Menu" goes; null = just resolve 'menu' (default '/menu/') */
+  /** where "Menu" goes; null = just resolve 'menu' (default MENU_URL = garon.cz/deti/) */
   menuHref?: string | null;
   menuLabel?: string;
   /** additional buttons (resolve with their value) */
@@ -395,11 +395,11 @@ export function showPause(opts: PauseOptions = {}): OverlayPromise<PauseChoice> 
 
 /** "Menu" = leave the app (grid icon). An explicit choice in pause/results → no second confirmation. */
 function menuButton(href: string | null | undefined, label: string | undefined, onClick: () => void): HTMLElement {
-  const target = href === undefined ? '/menu/' : href;
+  const target = href === undefined ? MENU_URL : href;
   const b = h(target ? 'a' : 'button', {
     class: 'g92-btn g92-btn--ghost g92-btn--lg',
     // "Menu" always means leaving the app → grid icon (a custom href is some other "back")
-    html: target === null || target === '/menu/' ? LABEL_ICONS.menu : UI_ICONS.back,
+    html: target === null || target === MENU_URL ? LABEL_ICONS.menu : UI_ICONS.back,
     ...(target ? { href: target } : { type: 'button' }),
   });
   b.append(label ?? LABELS.menu);

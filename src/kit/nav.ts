@@ -8,9 +8,10 @@
  *     // → "Odejít do menu? Rozehraná hra se neuloží." with "Zůstat" focused; "Odejít" leaves.
  *
  *   or low-level: setLeaveGuard(() => boolean | Promise<boolean>)   (true = may leave)
- * - Navigation: if the user came from /menu/ (same-origin), we go BACK in history instead of pushing a new
+ * - "Menu" leads to MENU_URL: all games and exercises by age on garon.cz (the family menu app was retired on
+ *   2026-12-20). If the user came from there (same origin), we go BACK in history instead of pushing a new
  *   entry, so the system Back button doesn't loop menu ↔ app. Installed apps (standalone PWA, launched
- *   directly) hide the "Menu" link — /menu/ is outside their scope.
+ *   directly) hide the "Menu" link — it is outside their scope.
  * - goToMenu() does the same for your own "Menu" buttons (overlays use it).
  */
 import { openDialog } from './dialog';
@@ -23,7 +24,9 @@ let guard: LeaveGuard | null = null;
 let unloadGuard: (() => boolean) | null = null;
 /** set right before we navigate away ourselves, so beforeunload doesn't ask a second time */
 let leaving = false;
-const MENU_PATH = '/menu/';
+/** Where "Menu" leads: all games and exercises by age on garon.cz. */
+export const MENU_URL = 'https://garon.cz/deti/';
+const MENU = new URL(MENU_URL);
 const FROM_MENU = 'g92FromMenu';
 
 /** Register (or clear with null) the leave guard. Returns an unregister function. */
@@ -158,9 +161,9 @@ interface NavApi {
 export async function goToMenu(opts: { href?: string; skipGuard?: boolean } = {}): Promise<boolean> {
   if (!opts.skipGuard && !(await canLeave())) return false;
   leaving = true;
-  const href = opts.href ?? MENU_PATH;
+  const href = opts.href ?? MENU_URL;
   const target = new URL(href, location.href);
-  if (target.origin === location.origin && target.pathname === MENU_PATH) {
+  if (target.origin === location.origin && isMenu(target)) {
     // Navigation API: jump back to the exact menu entry, even after in-app (pushState) navigation
     const nav = (globalThis as { navigation?: NavApi }).navigation;
     const cur = nav?.currentEntry;
@@ -171,7 +174,7 @@ export async function goToMenu(opts: { href?: string; skipGuard?: boolean } = {}
         if (!e) break;
         const u = new URL(e.url);
         if (u.origin !== location.origin) break;
-        if (u.pathname === MENU_PATH) {
+        if (isMenu(u)) {
           nav.traverseTo(e.key);
           return true;
         }
@@ -188,6 +191,11 @@ export async function goToMenu(opts: { href?: string; skipGuard?: boolean } = {}
   return true;
 }
 
+/** Is this URL the family menu page (MENU_URL)? */
+function isMenu(u: URL): boolean {
+  return u.origin === MENU.origin && u.pathname.startsWith(MENU.pathname);
+}
+
 function appRoot(): string {
   const seg = location.pathname.split('/').filter(Boolean)[0];
   return seg ? `/${seg}/` : '/';
@@ -201,7 +209,7 @@ function escapeHTML(s: string): string {
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   try {
     const ref = document.referrer ? new URL(document.referrer) : null;
-    if (ref && ref.origin === location.origin && ref.pathname.startsWith(MENU_PATH) && !location.pathname.startsWith(MENU_PATH)) {
+    if (ref && ref.origin === location.origin && isMenu(ref) && !isMenu(new URL(location.href))) {
       const state = (history.state && typeof history.state === 'object' ? history.state : {}) as Record<string, unknown>;
       if (state[FROM_MENU] !== true) history.replaceState({ ...state, [FROM_MENU]: true }, '');
     }

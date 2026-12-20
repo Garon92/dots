@@ -1,7 +1,7 @@
 /**
  * Daily goal + streak for learning apps (stored as g92:<app>:daily).
  *
- *   const daily = createDaily('matematika', { goal: 20, unit: ['příklad', 'příklady', 'příkladů'] });
+ *   const daily = createDaily('spojovacka', { goal: 20, unit: ['úroveň', 'úrovně', 'úrovní'] });
  *   const r = daily.record();            // after each solved task → { today, goal, reachedNow, streak }
  *   if (r.reachedNow) { sfx.levelUp(); toast('Denní cíl splněn!'); }
  *   daily.streak();  daily.today();  daily.week();   // week(): last 7 days [{ date, count, done }]
@@ -12,7 +12,7 @@ export interface DailyData {
   goal: number;
   days: Record<string, number>;
   bestStreak: number;
-  /** what is counted, Czech plural forms (e.g. ['příklad','příklady','příkladů']) — shown by the menu */
+  /** what is counted, Czech plural forms (e.g. ['příklad','příklady','příkladů']) */
   unit?: [string, string, string];
 }
 
