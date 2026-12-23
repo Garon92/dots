@@ -137,6 +137,11 @@ export class Water {
     this.on.look();
   }
 
+  /** Somebody only touches the water, from the keyboard. */
+  tap(x: number, y: number): void {
+    this.on.tap(x, y);
+  }
+
   /** Everybody lets go. */
   release(): void {
     this.fingers.clear();

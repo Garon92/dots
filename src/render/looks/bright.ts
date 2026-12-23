@@ -19,7 +19,7 @@ void main() {
   float soft = 1.0 + uBlur / uPx;
   float lit = dot(-n, normalize(vec2(-0.55, 0.83)));
   // the shadow the drop throws, longer on the dark side
-  float dark = exp(gap / (9.0 + 9.0 * max(0.0, -lit))) * (0.2 + 0.24 * max(0.0, -lit)) * around(gap);
+  float dark = exp(min(gap, 0.0) / (9.0 + 9.0 * max(0.0, -lit))) * (0.2 + 0.24 * max(0.0, -lit)) * around(gap);
   vec2 q = (p - box.xy) / max(box.z, box.w);
   vec3 water = mix(vec3(0.8, 0.83, 0.76), vec3(0.95, 0.955, 0.9), exp(-dot(q, q) * 1.1));
   water *= 0.975 + 0.045 * fbm(p * 0.3 + uTime * 0.015);
@@ -30,8 +30,8 @@ void main() {
   // a thick glassy rim
   float inner = smoothstep(30.0, 0.0, gap);
   water *= 1.0 - 0.34 * pow(inner, 2.5) * (0.65 - 0.5 * lit);
-  water = mix(water, vec3(0.2, 0.24, 0.24), exp(-pow((gap - 1.0) / (0.9 * soft), 2.0)) / soft * 0.75);
-  water += vec3(0.3) * exp(-pow((gap - 7.0) / 3.0, 2.0)) * pow(max(0.0, lit), 6.0);
+  water = mix(water, vec3(0.2, 0.24, 0.24), exp(-sq((gap - 1.0) / (0.9 * soft))) / soft * 0.75);
+  water += vec3(0.3) * exp(-sq((gap - 7.0) / 3.0)) * pow(max(0.0, lit), 6.0);
 
   Body b = body(vAt);
   float d = b.d / uPx;
@@ -48,7 +48,7 @@ void main() {
     vec3 stain = mix(vec3(1.0), pow(col, vec3(0.75)), 0.34 + 0.12 * grain + 0.36 * rim);
     water = mix(water, water * stain, in_);
     water += vec3(0.13) * rim * light * in_;
-    float skin = exp(-pow((d - 0.8) / (0.8 * soft), 2.0)) / soft * dish(vDish, 23).y;
+    float skin = exp(-sq((d - 0.8) / (0.8 * soft))) / soft * dish(vDish, 23).y;
     water = mix(water, col * col * 0.34, skin * (0.9 - 0.35 * light));
   }
   o = vec4(mix(vec3(0.0), water, cover) , max(cover, dark)) * view.w;

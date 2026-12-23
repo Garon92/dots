@@ -24,26 +24,26 @@ void main() {
   float cover = clamp(gap * uPx + 0.5, 0.0, 1.0);
   float soft = 1.0 + uBlur / uPx, unit = view.z / uPx;
   float turn = uTime * 0.05;
-  float a = atan(n.y, n.x) + turn;
+  float a = angle(n) + turn;
   float cross_ = pow(abs(sin(2.0 * a)), 1.4);
   vec3 water = vec3(0.0055, 0.004, 0.0125) * (0.7 + 0.7 * fbm(p * 0.3 + uTime * 0.02));
   // strain in the edge of the drop
-  water += order(0.25 + gap / 30.0) * exp(-gap / 9.0) * cross_ * 0.22;
-  water += vec3(0.75, 0.7, 0.95) * exp(-pow((gap - 1.3) / (1.0 * soft), 2.0)) / soft * (0.18 + 0.5 * cross_);
-  vec3 outside = vec3(0.1, 0.06, 0.2) * exp(gap / 18.0) * 0.1 * around(gap);
+  water += order(0.25 + gap / 30.0) * exp(-max(gap, 0.0) / 9.0) * cross_ * 0.22;
+  water += vec3(0.75, 0.7, 0.95) * exp(-sq((gap - 1.3) / (1.0 * soft))) / soft * (0.18 + 0.5 * cross_);
+  vec3 outside = vec3(0.1, 0.06, 0.2) * exp(min(gap, 0.0) / 18.0) * 0.1 * around(gap);
   Body b = body(vAt);
   float d = b.d / uPx;
   float jelly = dish(vDish, 23).y;
   float in_ = smoothstep(-0.8 * soft, 0.8 * soft, d) * jelly;
   if (in_ > 0.001) {
     // direction of the fibres: straight out from the middle, so a round body shows a dark cross
-    float f = atan(b.n.y, b.n.x) + turn;
+    float f = angle(b.n) + turn;
     float w = 0.12 + 0.88 * pow(abs(sin(2.0 * f)), 1.25);
     float t = 0.42 + max(d, 0.0) / (0.24 * unit + 3.0) + 0.22 * fbm(p * 2.2) + dot(b.col, vec3(0.2, 0.35, 0.5));
     vec3 light = order(t) * (0.6 + 0.4 * exp(-max(d, 0.0) / (0.3 * unit)));
     light = mix(light, light * (0.3 + b.col * 1.2), 0.3);
     water = mix(water, water * 0.4 + light * w * 0.95 + b.col * 0.015, in_);
-    float skin = exp(-pow((d - 0.9) / (0.95 * soft), 2.0)) / soft * jelly;
+    float skin = exp(-sq((d - 0.9) / (0.95 * soft))) / soft * jelly;
     water += (order(t + 0.4) * 0.7 + 0.18) * skin * (0.12 + 0.8 * w);
   }
   o = vec4(mix(outside, water, cover), cover) * view.w;
@@ -54,7 +54,7 @@ void main() {
   // little crystals that blink as they turn
   vec2 q = vec2(vP.x * vTurn.x - vP.y * vTurn.y, vP.x * vTurn.y + vP.y * vTurn.x);
   float sides = 4.0 + floor(vInfo.y * 0.5);
-  float a = atan(q.y, q.x), step_ = 6.2832 / sides;
+  float a = angle(q), step_ = 6.2832 / sides;
   float r = mix(length(vP), length(q) * cos(mod(a + step_ * 0.5, step_) - step_ * 0.5) * 1.12, smoothstep(2.5, 5.0, R));
   float bead = smoothstep(1.0 + aa, 1.0 - aa, r);
   float blink = 0.35 + 0.65 * abs(vTurn.x * vTurn.y) * 2.0;

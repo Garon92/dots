@@ -16,6 +16,7 @@ export interface Bench {
   go(page: PageId, params?: unknown): void;
   /** `x` −1 … 1 from left to right, `k` how much, `n` how many or which */
   sound(name: string, o?: { x?: number; k?: number; n?: number }): void;
+  settings(): void;
   /** Turns the lens away, lets `change` happen and comes back. */
   relay(): void;
 }

@@ -15,7 +15,7 @@ void main() {
   float cover = clamp(gap * uPx + 0.5, 0.0, 1.0);
   float soft = 1.0 + uBlur / uPx;
   vec3 water = vec3(0.0006, 0.0012, 0.0036) * (0.6 + 0.9 * fbm(p * 0.4 + uTime * 0.02));
-  water += vec3(0.02, 0.05, 0.16) * exp(-pow((gap - 1.5) / (1.6 * soft), 2.0)) / soft;
+  water += vec3(0.02, 0.05, 0.16) * exp(-sq((gap - 1.5) / (1.6 * soft))) / soft;
   water += vec3(0.004, 0.012, 0.05) * smoothstep(40.0, 0.0, gap) * 0.5;
   Body b = body(vAt);
   float d = b.d / uPx, unit = view.z / uPx;
@@ -26,7 +26,7 @@ void main() {
   if (in_ > 0.001) {
     float grain = fbm(p * 9.0 - uTime * 0.06);
     water += col * in_ * (0.05 + 0.1 * grain * smoothstep(0.0, 0.3 * unit, d));
-    water += col * in_ * 0.5 * exp(-pow((d - 1.2) / (1.2 * soft), 2.0)) / soft;
+    water += col * in_ * 0.5 * exp(-sq((d - 1.2) / (1.2 * soft))) / soft;
   }
   o = vec4(water * cover, cover) * view.w;
 }`,

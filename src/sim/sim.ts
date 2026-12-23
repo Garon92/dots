@@ -86,12 +86,12 @@ float edge(uint d, vec2 p, out vec2 n) {
   vec4 more = dish(d, 18);
   vec2 q = (p - box.xy) / box.zw;
   float e = more.x;
-  vec2 a = abs(q) + 1e-5;
+  vec2 a = abs(q) + 1e-3; // smaller numbers would vanish in the powers
   float s = pow(pow(a.x, e) + pow(a.y, e), 1.0 / e);
   vec2 g = pow(a, vec2(e - 1.0)) * sign(q) * pow(s, 1.0 - e) / box.zw;
   float len = max(length(g), 1e-5);
   n = g / len;
-  float t = atan(q.y, q.x);
+  float t = angle(q);
   vec4 w0 = dish(d, 19), w1 = dish(d, 20), w2 = dish(d, 21);
   float w = w0.x * cos(2.0 * t + w0.y) + w0.z * cos(3.0 * t + w0.w) + w1.x * cos(4.0 * t + w1.y) + w1.z * cos(5.0 * t + w1.w) + w2.x * cos(6.0 * t + w2.y) + w2.z * cos(7.0 * t + w2.w);
   return (1.0 + w - s) / len;
@@ -263,11 +263,11 @@ void main() {
       if (how < 50.0) {
         // goes round the middle
         float a = uSince * goal.w, l = length(q);
-        q = mat2(cos(a), sin(a), -sin(a), cos(a)) * q * (1.0 + 0.045 * sin(atan(q.y, q.x) * 4.0 - uSince * 5.0) * smoothstep(0.0, 1.0, l));
+        q = mat2(cos(a), sin(a), -sin(a), cos(a)) * q * (1.0 + 0.045 * sin(angle(q) * 4.0 - uSince * 5.0) * smoothstep(0.0, 1.0, l));
       } else if (goal.w < 0.0) q *= 1.0 + (how - 100.0) * sin(uSince * 1.5 + float(k.g) * 2.4);
       else {
         // boils
-        float t = atan(q.y, q.x), h = hash(vec2(at)), h2 = hash(vec2(at.yx) + 3.0);
+        float t = angle(q), h = hash(vec2(at)), h2 = hash(vec2(at.yx) + 3.0);
         q *= 1.0 + 0.10 * sin(3.0 * t + uSince * 3.7) + 0.07 * sin(5.0 * t - uSince * 5.3);
         q += (how - 100.0) * vec2(sin(uSince * (7.0 + 6.0 * h) + 40.0 * h2), cos(uSince * (7.0 + 6.0 * h2) + 40.0 * h));
       }

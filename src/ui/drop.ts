@@ -21,7 +21,7 @@ import { savePicture, sendLink } from './share';
 import { talk } from './talk';
 
 const TOOL_NAMES: Record<Tool, string> = { hand: 'Ruka', pull: 'Magnet', swirl: 'Vír', drop: 'Kapátko', suck: 'Savka', paint: 'Štětec' };
-const TOOL_ORDER: readonly Tool[] = ['hand', 'pull', 'swirl', 'drop', 'suck', 'paint'];
+export const TOOL_ORDER: readonly Tool[] = ['hand', 'pull', 'swirl', 'drop', 'suck', 'paint'];
 export const LAMPS: readonly { id: LookId; name: string }[] = [
   { id: 'temne', name: 'Temné pole' },
   { id: 'svetle', name: 'Světlé pole' },
@@ -193,7 +193,7 @@ export class DropPage implements Page {
     if (this.moving) this.reframe(dt);
   }
 
-  private hold(): void {
+  hold(): void {
     const { stage } = this.o;
     stage.speed = stage.speed > 0 ? 0 : this.pace;
     this.paused();
@@ -237,7 +237,19 @@ export class DropPage implements Page {
     );
   }
 
+  /** The next colour for the dropper and the brush. */
+  nextColor(): void {
+    const { water } = this.o;
+    if (water.tool !== 'drop' && water.tool !== 'paint') this.pick('drop');
+    else water.color = (water.color + 1) % this.slide.recipe.species;
+    this.o.sound('tool');
+    this.paintBeads();
+  }
+
   private popped: Popup = null;
+  get menuOpen(): boolean {
+    return !!this.popped;
+  }
   popup(p: Popup): void {
     if (p && this.popped === p) p = null;
     this.popped = p;
@@ -272,6 +284,7 @@ export class DropPage implements Page {
       item('keep', this.mine ? 'Uložit změny' : 'Uložit sklíčko', () => void this.keep()),
       item('link', 'Poslat odkaz', () => void sendLink(this.o, this.slide)),
       item('camera', 'Uložit obrázek', () => savePicture(this.o, this.slide.name)),
+      item('gear', 'Nastavení', () => this.o.settings()),
       h('div', { class: 'menu__speed', role: 'radiogroup', 'aria-label': 'Rychlost' }, ...SPEEDS.map(([v, name]) => h('button', { type: 'button', role: 'radio', class: this.pace === v ? 'is-on' : '', 'aria-checked': this.pace === v, onclick: () => {
         this.pace = v;
         stage.speed = v;
@@ -300,9 +313,13 @@ export class DropPage implements Page {
 
   // ---------------------------------------------------------------- the recipe
 
-  private toggleRecipe(on = !this.recipe.open): void {
+  toggleRecipe(on = !this.recipe.open): void {
     if (on === this.recipe.open) return;
     this.recipe.toggle(on);
+    // with the recipe open the keys walk through it, otherwise they belong to the water
+    if (on) delete this.el.dataset.nav;
+    else this.el.dataset.nav = 'off';
+    if (this.o.ui.input === 'keys') (on ? this.recipe.el.querySelector<HTMLElement>('.dial__heart') : this.el)?.focus({ preventScroll: true });
     this.popup(null);
     this.recipeKnob.classList.toggle('is-open', on);
     this.el.classList.toggle('has-recipe', on);

@@ -103,6 +103,9 @@ precision highp float;
 precision highp int;
 precision highp sampler2D;
 precision highp usampler2D;
+float sq(float x) { return x * x; }
+// a direction as an angle: in the very middle there is none and atan() would answer with nonsense
+float angle(vec2 v) { return dot(v, v) > 0.0 ? atan(v.y, v.x) : 0.0; }
 `;
 
 export class Program {
@@ -129,6 +132,11 @@ export class Program {
     gl.linkProgram(this.handle);
   }
 
+  /** Is it compiled? Asking does not make anybody wait. */
+  get ready(): boolean {
+    const ext = this.gl.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null;
+    return this.linked || !ext || !!this.gl.getProgramParameter(this.handle, ext.COMPLETION_STATUS_KHR);
+  }
   private linked = false;
   private link(): void {
     if (this.linked) return;

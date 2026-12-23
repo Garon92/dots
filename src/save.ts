@@ -31,14 +31,19 @@ export interface Kept {
   colors: string;
   day: string;
 }
+export interface Solved {
+  by: string;
+  cards: number;
+  star: boolean;
+}
 export interface SaveData {
   /** by the number of the kind */
   atlas: Record<string, Specimen>;
   mine: Kept[];
   /** worlds somebody has opened */
   been: string[];
-  /** puzzle → fewest changes it was solved with */
-  solved: Record<string, number>;
+  /** puzzle → the cards it was solved with, how many of them were turned and whether it was worth a star */
+  solved: Record<string, Solved>;
   light: LookId;
   eyes: boolean;
   /** the last six drops that were bred */
@@ -110,7 +115,7 @@ export function mend(raw: Partial<Record<keyof SaveData, unknown>>): SaveData {
   if (Array.isArray(raw.mine)) d.mine = raw.mine.filter((v): v is Kept => isObj(v) && typeof v.code === 'string' && !!decode(v.code) && typeof v.id === 'string').map((v) => ({ ...v, name: String(v.name || 'Kapka').slice(0, NAME_MAX), crowd: Number(v.crowd) || 1 })).slice(0, MINE_MAX);
   d.been = strings(raw.been);
   d.seen = strings(raw.seen);
-  if (isObj(raw.solved)) for (const [k, v] of Object.entries(raw.solved)) if (Number(v) > 0) d.solved[k] = Number(v);
+  if (isObj(raw.solved)) for (const [k, v] of Object.entries(raw.solved)) if (isObj(v) && typeof v.by === 'string' && /^[0+-]{4,9}$/.test(v.by)) d.solved[k] = { by: v.by, cards: Math.max(1, Number(v.cards) || 1), star: v.star === true };
   if (LOOK_IDS.includes(raw.light as LookId)) d.light = raw.light as LookId;
   if (typeof raw.eyes === 'boolean') d.eyes = raw.eyes;
   if (Number.isInteger(raw.level)) d.level = raw.level as number;

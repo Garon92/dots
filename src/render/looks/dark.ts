@@ -19,7 +19,7 @@ void main() {
   float cover = clamp(gap * uPx + 0.5, 0.0, 1.0);
   float soft = 1.0 + uBlur / uPx;
   // light around the drop
-  vec3 outside = (vec3(0.05, 0.16, 0.19) * exp(gap / 14.0) * 0.22 + vec3(0.02, 0.07, 0.09) * exp(gap / 70.0) * 0.12) * around(gap);
+  vec3 outside = (vec3(0.05, 0.16, 0.19) * exp(min(gap, 0.0) / 14.0) * 0.22 + vec3(0.02, 0.07, 0.09) * exp(min(gap, 0.0) / 70.0) * 0.12) * around(gap);
   float lit = dot(-n, normalize(vec2(-0.55, 0.83)));
   // water
   vec2 q = (p - box.xy) / max(box.z, box.w);
@@ -36,9 +36,9 @@ void main() {
   float inner = smoothstep(46.0, 0.0, gap);
   water *= 1.0 - 0.55 * smoothstep(34.0, 3.0, gap);
   water += vec3(0.03, 0.13, 0.16) * pow(inner, 6.0) * (0.35 + 0.65 * lit);
-  float line = exp(-pow((gap - 1.6) / (1.1 * soft), 2.0)) / soft;
+  float line = exp(-sq((gap - 1.6) / (1.1 * soft))) / soft;
   water += vec3(0.55, 0.92, 1.0) * line * (0.16 + 0.75 * pow(max(0.0, lit), 3.0) + 0.3 * pow(max(0.0, -lit), 6.0));
-  float shine = exp(-pow((gap - 9.0) / 3.2, 2.0)) * pow(max(0.0, lit), 14.0);
+  float shine = exp(-sq((gap - 9.0) / 3.2)) * pow(max(0.0, lit), 14.0);
   water += vec3(0.8, 0.95, 1.0) * shine * 0.4;
 
   // bodies
@@ -54,7 +54,7 @@ void main() {
     float grain = fbm(p * 7.0 + uTime * 0.05);
     vec3 flesh = col * (0.035 + 0.06 * grain) + col * glow * (0.16 + 0.34 * light);
     water = mix(water, water * 0.35 + flesh, in_);
-    float skin = exp(-pow((d - 0.9) / (0.95 * soft), 2.0)) / soft * jelly;
+    float skin = exp(-sq((d - 0.9) / (0.95 * soft))) / soft * jelly;
     water += (col * 0.75 + 0.25) * skin * (0.32 + 0.85 * light);
   }
   vec3 c = mix(outside, water, cover);

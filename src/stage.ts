@@ -59,6 +59,10 @@ export class Stage {
   readonly sim: Sim;
   readonly lens: Lens;
   readonly eyes: Eyes;
+  /** creatures without eyes, for those who find them scary */
+  set blind(on: boolean) {
+    this.lens.eyes = on ? null : this.eyes;
+  }
   private readonly observer: Observer;
   drops: Drop[] = [];
   private shapes: Shape[] = [];

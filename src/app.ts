@@ -1,7 +1,10 @@
 /** The flow of the microscope: which page lies over which drops and what gets written down. */
 import { Camera } from './camera';
+import { Keys } from './keys';
+import { recordActivity } from './kit/activity';
+import { h } from './kit/dom';
 import { GameUi } from './kit/game/ui';
-import type { LookId } from './render/looks';
+import { LOOKS, type LookId } from './render/looks';
 import { Save } from './save';
 import { NoLens, Stage } from './stage';
 import type { Bench, PageId } from './ui/bench';
@@ -10,9 +13,12 @@ import { BoxesPage, type Opened } from './ui/boxes';
 import { BreedPage } from './ui/breed';
 import { DropPage } from './ui/drop';
 import type { Page } from './ui/page';
+import { PlatePage } from './ui/plate';
+import { PuzzlePage } from './ui/puzzle';
 import { TitlePage } from './ui/title';
 import { Water } from './water';
 import { fromHash, type Slide } from './world/link';
+import { PUZZLES } from './world/puzzles';
 import { BOXES, worldOf } from './world/worlds';
 
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -29,6 +35,9 @@ export class App implements Bench {
   readonly drop: DropPage;
   readonly atlas: AtlasPage;
   readonly breed: BreedPage;
+  readonly plate: PlatePage;
+  private readonly keys: Keys;
+  readonly puzzle: PuzzlePage;
 
   constructor(private readonly root: HTMLElement) {
     const canvas = root.querySelector('canvas')!;
@@ -42,12 +51,16 @@ export class App implements Bench {
       look: () => {},
     });
     const { ui } = this;
-    this.title = new TitlePage(ui, this.stage, { look: () => ui.go('krabicky'), breed: () => ui.go('slechteni'), puzzles: () => {}, atlas: () => ui.go('atlas'), settings: () => void ui.openSettings() });
+    this.title = new TitlePage(ui, this.stage, { look: () => ui.go('krabicky'), breed: () => ui.go('slechteni'), puzzles: () => ui.go('hlavolamy'), atlas: () => ui.go('atlas'), settings: () => this.settings() });
     this.boxes = new BoxesPage(this);
     this.drop = new DropPage(this);
     this.atlas = new AtlasPage(this);
     this.breed = new BreedPage(this);
+    this.plate = new PlatePage(this);
+    this.puzzle = new PuzzlePage(this);
+    this.keys = new Keys(this, root);
     this.screens();
+    this.stage.blind = !this.save.data.eyes;
     this.stage.onFrame = (dt) => this.frame(dt);
     this.stage.onSeen = () => this.page?.seen?.();
     this.stage.onLevel = (n) => this.save.update('level', () => n);
@@ -63,12 +76,25 @@ export class App implements Bench {
   async boot(): Promise<void> {
     await Promise.all([document.fonts.load('800 40px "Jost Variable"', 'DOTS'), document.fonts.load('500 16px "Jost Variable"', 'ěšč'), document.fonts.load('italic 400 20px "Old Standard TT"', 'Životě'), document.fonts.load('700 20px "Old Standard TT"', 'Podívat ě')]).catch(() => undefined);
     this.stage.start();
+    this.written();
     this.ui.go('titul');
     this.land();
     await wait(80);
     const boot = this.root.querySelector('.boot');
     boot?.classList.add('is-gone');
     setTimeout(() => boot?.remove(), 700);
+    this.lamps();
+  }
+
+  /** The other lights get ready one after another, so that nobody waits for them later. */
+  private lamps(): void {
+    const rest = (Object.keys(LOOKS) as LookId[]).filter((id) => id !== this.stage.lens.look);
+    const next = (): void => {
+      if (!rest.length) return;
+      if (this.stage.lens.prepare(rest[0]!)) rest.shift();
+      setTimeout(next, 350);
+    };
+    setTimeout(next, 1500);
   }
 
   /** Somebody came through a link. */
@@ -95,8 +121,38 @@ export class App implements Bench {
   relay(): void {
     this.lay(true);
   }
+  settings(): void {
+    const { save, stage, ui } = this;
+    ui.openSettings({
+      rows: [{ kind: 'switch', label: 'Oči', hint: 'Bez nich je to skoro vážná věda', get: () => save.data.eyes, set: (v) => (save.update('eyes', () => v), (stage.blind = !v)) }],
+      about: h(
+        'div',
+        { class: 'gk-about' },
+        h('p', null, 'Každá tečka se řídí jen tím, kterou barvu má ráda a před kterou utíká. Nic z toho, co v kapce vidíš, nikdo nenakreslil: tvorové se z teček skládají sami.'),
+        h('p', null, 'Hudba, zvuky, kresba i program vznikly přímo pro Dots. Písma Jost a Old Standard.'),
+      ),
+      reset: {
+        text: 'Zmizí atlas, uložená sklíčka i vyřešené hlavolamy.',
+        run: () => {
+          save.clear();
+          stage.blind = false;
+          this.written();
+          ui.back();
+          ui.go('titul');
+        },
+      },
+    });
+  }
+
+  /** What garon.cz may say about the last visit. */
+  written(): void {
+    const { found, data } = this.save;
+    const solved = Object.keys(data.solved).length;
+    recordActivity('dots', { metric: { value: found, of: 32, unit: ['druh', 'druhy', 'druhů'] }, progress: found / 32, note: solved ? `Hlavolamy ${solved}/${PUZZLES.length}` : null });
+  }
 
   private frame(dt: number): void {
+    this.keys.tick(dt);
     this.water.tick(dt, performance.now());
     this.camera.tick(dt);
     this.page?.tick?.(dt);
@@ -152,7 +208,7 @@ export class App implements Bench {
       back: () => this.drop.back(),
       enter: (what, from) => {
         if (what) {
-          this.drop.from = from === 'slechteni' || from === 'atlas' ? from : 'krabicky';
+          this.drop.from = from === 'slechteni' || from === 'atlas' || from === 'hlavolam' ? from : 'krabicky';
           this.drop.open(what as Opened);
         } else this.drop.show();
         on(this.drop, true, true);
@@ -167,6 +223,22 @@ export class App implements Bench {
         on(this.breed, false, false);
       },
     });
+    ui.screen('hlavolamy', {
+      el: this.plate.el,
+      back: 'titul',
+      enter: () => {
+        this.plate.show();
+        on(this.plate, false, false);
+      },
+    });
+    ui.screen('hlavolam', {
+      el: this.puzzle.el,
+      back: 'hlavolamy',
+      enter: (i) => {
+        this.puzzle.open(i as number | undefined);
+        on(this.puzzle, true, false);
+      },
+    });
     ui.screen('atlas', {
       el: this.atlas.el,
       back: () => this.atlas.back(),
@@ -177,6 +249,10 @@ export class App implements Bench {
         on(this.atlas, false, false);
       },
     });
-    ui.onChange(() => (this.stage.held = ui.covered));
+    ui.onChange(() => {
+      this.stage.held = ui.covered;
+      this.written();
+    });
+    addEventListener('pagehide', () => this.written());
   }
 }

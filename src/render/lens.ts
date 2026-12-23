@@ -212,6 +212,11 @@ export class Lens {
     return p;
   }
 
+  /** Lets the driver prepare another look before somebody asks for it; true = it is ready. */
+  prepare(id: LookId): boolean {
+    return Object.values(this.programs(id) as unknown as Record<string, Program>).every((p) => p.ready);
+  }
+
   /** Size in points of the canvas. */
   resize(w: number, h: number, px: number): void {
     if (w === this.w && h === this.h && px === this.px) return;
