@@ -176,7 +176,7 @@ export class DropPage implements Page {
   private size(): { a: number; b: number; round: number } {
     const f = this.frame(false);
     const area = f.w * f.h * 0.92;
-    const least = Math.min(f.w, f.h) < 500 ? 25 : 31;
+    const least = (Math.min(f.w, f.h) < 500 ? 25 : 31) * this.o.stage.grain;
     const unit = Math.max(least, Math.sqrt((area * 20.3 * this.slide.recipe.crowd) / this.o.stage.most));
     return { a: f.w / unit / 2, b: f.h / unit / 2, round: ROUND };
   }

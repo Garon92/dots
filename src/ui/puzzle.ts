@@ -16,6 +16,9 @@ import { colorNames, glass, knob, plate, replay, sign, type ColorName } from './
 
 /** seconds everything must stay as it was wished */
 const HOLD = 3;
+/** seconds of patience with the right cards: until a kind word, and until some advice */
+const GOOD = 9;
+const UNLUCKY = 30;
 const ROUND = 3.6;
 const RING = 2 * Math.PI * 45;
 
@@ -55,7 +58,10 @@ export class PuzzlePage implements Page {
   private readonly panel: HTMLElement;
   private readonly body: HTMLElement;
   private readonly reset: HTMLButtonElement;
+  private readonly mixer: HTMLButtonElement;
   private readonly hint: HTMLButtonElement;
+  /** how long the right cards have been lying here for nothing */
+  private patience = 0;
   private readonly halo = h('i', { class: 'halo', hidden: true });
 
   constructor(private readonly o: Bench) {
@@ -63,6 +69,7 @@ export class PuzzlePage implements Page {
     this.ring = ring.querySelector('.near')!;
     this.full = ring.querySelector('.full')!;
     this.reset = knob('undo', 'Vrátit karty na začátek', () => this.again(), { sound: 'back' });
+    this.mixer = knob('shake', 'Zamíchat', () => this.shake(), { sound: 'none' });
     this.hint = knob('bulb', 'Poradit', () => this.advise(), { sound: 'none' });
     this.panel = h(
       'aside',
@@ -73,7 +80,7 @@ export class PuzzlePage implements Page {
     this.el = h(
       'section',
       { class: 'page puzzle', 'aria-label': 'Hlavolam' },
-      h('div', { class: 'top' }, knob('back', 'Zpět na všechny hlavolamy', () => void o.ui.back(), { sound: 'out' }), h('h1', { class: 'top__title' }, this.title, this.number), h('span', { class: 'grow' }), this.reset, knob('shake', 'Zamíchat', () => this.shake(), { sound: 'none' }), this.hint),
+      h('div', { class: 'top' }, knob('back', 'Zpět na všechny hlavolamy', () => void o.ui.back(), { sound: 'out' }), h('h1', { class: 'top__title' }, this.title, this.number), h('span', { class: 'grow' }), this.reset, this.mixer, this.hint),
       this.halo,
       this.panel,
     );
@@ -106,7 +113,22 @@ export class PuzzlePage implements Page {
   private calm(): void {
     this.near = 0;
     this.held = 0;
+    this.wait(0);
     this.draw();
+  }
+  /**
+   * Even the right cards need a while, and sometimes the dots have bad luck. Somebody who leaves them alone gets to know
+   * that it was worth it.
+   */
+  private wait(dt: number): void {
+    const was = this.patience;
+    const now = (this.patience = dt && this.near < 0.95 && this.p.ways.includes(this.cards) ? was + dt : 0);
+    if (was < GOOD && now >= GOOD) this.say.textContent = 'Vypadá to nadějně. Ještě chvilku vydrž.';
+    if (was < UNLUCKY && now >= UNLUCKY) {
+      this.say.textContent = 'Karty jsou dobře. Zkus kapku zamíchat.';
+      this.o.sound('hint');
+    }
+    this.mixer.classList.toggle('is-wanted', now >= UNLUCKY);
   }
 
   // ---------------------------------------------------------------- cards
@@ -166,11 +188,13 @@ export class PuzzlePage implements Page {
     this.forgetHint();
     this.face();
     this.held = 0;
+    this.wait(0);
     this.o.stage.change(0, recipeOf(this.cards));
   }
   private again(): void {
     this.cards = this.p.start;
     this.held = 0;
+    this.wait(0);
     this.say.textContent = '';
     this.forgetHint();
     this.face();
@@ -180,6 +204,7 @@ export class PuzzlePage implements Page {
   private shake(): void {
     this.o.sound('shake');
     this.held = 0;
+    this.wait(0);
     this.rush = 0;
     this.o.relay();
   }
@@ -268,6 +293,7 @@ export class PuzzlePage implements Page {
     this.held = near >= 1 ? this.held + dt : Math.max(0, this.held - dt * 1.5);
     if (Math.floor(this.held) > before) this.o.sound('near', { n: Math.floor(this.held) });
     this.draw();
+    this.wait(dt);
     if (this.held >= HOLD) this.win();
   }
   private draw(): void {

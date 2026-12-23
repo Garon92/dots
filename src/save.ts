@@ -50,10 +50,11 @@ export interface SaveData {
   brood: { code: string; colors: string }[];
   /** hints that were shown */
   seen: string[];
-  /** what the machine can take, see stage.ts */
+  /** what the machine can take (see stage.ts) and the day it was found out */
   level: number;
+  tuned: string;
 }
-const defaults = (): SaveData => ({ atlas: {}, mine: [], been: [], solved: {}, light: 'temne', eyes: true, brood: [], seen: [], level: 0 });
+const defaults = (): SaveData => ({ atlas: {}, mine: [], been: [], solved: {}, light: 'temne', eyes: true, brood: [], seen: [], level: 0, tuned: '' });
 
 /** as many slides fit into the own box */
 export const MINE_MAX = 36;
@@ -118,7 +119,8 @@ export function mend(raw: Partial<Record<keyof SaveData, unknown>>): SaveData {
   if (isObj(raw.solved)) for (const [k, v] of Object.entries(raw.solved)) if (isObj(v) && typeof v.by === 'string' && /^[0+-]{4,9}$/.test(v.by)) d.solved[k] = { by: v.by, cards: Math.max(1, Number(v.cards) || 1), star: v.star === true };
   if (LOOK_IDS.includes(raw.light as LookId)) d.light = raw.light as LookId;
   if (typeof raw.eyes === 'boolean') d.eyes = raw.eyes;
-  if (Number.isInteger(raw.level)) d.level = raw.level as number;
+  if (Number.isInteger(raw.level)) d.level = Math.max(0, raw.level as number);
+  if (typeof raw.tuned === 'string') d.tuned = raw.tuned;
   if (Array.isArray(raw.brood)) d.brood = raw.brood.filter((v): v is SaveData['brood'][number] => isObj(v) && typeof v.code === 'string' && !!decode(v.code) && typeof v.colors === 'string').slice(0, 6);
   return d;
 }

@@ -79,9 +79,20 @@ export interface Game {
   seed: number;
   wide?: number;
 }
+const TURN: Record<string, string> = { '0': '+', '+': '-', '-': '0' };
+/** Cards after every touch of a finger: one after another, and on the way to "runs away" each passes "likes". */
+function touches(start: string, cards: string, seed: number): string[] {
+  const out: string[] = [];
+  let now = start;
+  const wrong = [...cards].map((_, k) => k).filter((k) => cards[k] !== start[k]);
+  if (seed & 1) wrong.reverse();
+  for (const k of wrong) while (now[k] !== cards[k]) out.push((now = now.slice(0, k) + TURN[now[k]!]! + now.slice(k + 1)));
+  return out;
+}
 /**
- * Plays puzzles the way the game does: first the drop as it is given, then all the cards at once. Says how long the
- * wish came true before anybody touched anything, and after how many seconds it was solved (0 = never).
+ * Plays puzzles the way people do: first the drop as it is given, then one card after another, half a second for every
+ * touch. Says how long the wish came true before anybody touched anything, and how many seconds after the last card it
+ * was solved (0 = never).
  */
 export async function play(list: Game[], warm = 9, long = 26, every = 0.25): Promise<{ before: number; after: number; best: number }[]> {
   const watcher = new Watcher();
@@ -110,7 +121,14 @@ export async function play(list: Game[], warm = 9, long = 26, every = 0.25): Pro
     look(k > 3, -1);
   }
   held.fill(0);
-  list.forEach((g, i) => sim.setDish(i, dishOf(recipeOf(g.cards), shapes[i]!)));
+  const hands = list.map((g) => touches(g.start, g.cards, g.seed));
+  for (let k = 0; hands.some((l) => k < l.length); k++) {
+    hands.forEach((l, i) => l[k] && sim.setDish(i, dishOf(recipeOf(l[k]!), shapes[i]!)));
+    for (let n = 0; n < 2; n++) {
+      run(every);
+      look(false, 0);
+    }
+  }
   for (let t = every; t <= long; t += every) {
     run(every);
     look(true, t);

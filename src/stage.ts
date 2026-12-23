@@ -40,22 +40,40 @@ const DOT = 0.05;
 /** steps in a second of the drop */
 const HZ = 60;
 
-/** What the machine can take: points of the canvas in a CSS point, dots under the lens. */
+/**
+ * What the machine can take: points of the canvas in a CSS point, dots under the lens, how much bigger creatures get on a
+ * small screen (there are few dots anyway, so fewer of them means bigger ones), and how many steps fit between two
+ * pictures, normally and in a hurry.
+ */
 const LEVELS = [
-  { px: 2, dots: 15000 },
-  { px: 1.5, dots: 10500 },
-  { px: 1.25, dots: 7500 },
-  { px: 1, dots: 5000 },
+  { px: 2, dots: 15000, grain: 1, steps: 10, hurry: 8 },
+  { px: 1.5, dots: 10500, grain: 1.16, steps: 10, hurry: 5 },
+  { px: 1.25, dots: 7500, grain: 1.36, steps: 5, hurry: 4 },
+  { px: 1, dots: 5000, grain: 1.6, steps: 3, hurry: 3 },
+  // the last resort is blurred, but it moves even where the processor draws instead of a graphics card
+  { px: 0.5, dots: 3000, grain: 2, steps: 2, hurry: 2 },
 ] as const;
+const LAST = LEVELS.length - 1;
+/** slower than this many pictures a second is too slow */
+const SMOOTH = 47;
 
 type Rgb = [number, number, number];
 const linear = (hex: string): Rgb => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2) as Rgb;
+
+/** What draws the picture. Firefox says so itself, the others only when they are asked nicely. */
+function cardOf(gl: WebGL2RenderingContext): string {
+  const name = String(gl.getParameter(gl.RENDERER));
+  const info = /webkit/i.test(name) ? gl.getExtension('WEBGL_debug_renderer_info') : null;
+  return info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : name;
+}
 
 /** Thrown when the browser cannot do it. */
 export class NoLens extends Error {}
 
 export class Stage {
   readonly gl: WebGL2RenderingContext;
+  /** drawn by the processor: hardware acceleration is switched off, or there is no graphics card */
+  readonly soft: boolean;
   readonly sim: Sim;
   readonly lens: Lens;
   readonly eyes: Eyes;
@@ -101,10 +119,14 @@ export class Stage {
   private copied = 0;
   private calm = 0;
   level = 0;
-  private readonly pace = { n: 0, sum: 0, rest: 1.5, before: 0, locked: false };
+  private readonly pace = { n: 0, sum: 0, rest: 1.5, before: 0, from: 0, vain: 0, locked: false, told: false };
+  /** seconds between two pictures when there is nothing to draw: a phone that saves its battery makes only thirty a second */
+  private beat = 1 / 60;
   onFrame: (dt: number) => void = () => {};
   onSeen: () => void = () => {};
   onLevel: (level: number) => void = () => {};
+  /** Even the lightest picture is too much for this machine. */
+  onTired: () => void = () => {};
 
   constructor(readonly canvas: HTMLCanvasElement, level = 0) {
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
@@ -112,7 +134,8 @@ export class Stage {
     const float = gl.getExtension('EXT_color_buffer_float');
     if (!float && !gl.getExtension('EXT_color_buffer_half_float')) throw new NoLens('cannot draw into 16-bit floats');
     this.gl = gl;
-    this.level = Math.min(LEVELS.length - 1, Math.max(0, level));
+    this.soft = /swiftshader|llvmpipe|software|basic render/i.test(cardOf(gl));
+    this.level = this.soft ? LAST : Math.min(LAST, Math.max(0, level));
     this.sim = new Sim(gl, CAP);
     this.lens = new Lens(gl);
     this.eyes = this.lens.eyes = new Eyes(gl);
@@ -139,6 +162,10 @@ export class Stage {
   /** How many dots this machine should be asked to move. */
   get most(): number {
     return LEVELS[this.level]!.dots;
+  }
+  /** How much bigger creatures should be on a small screen. */
+  get grain(): number {
+    return LEVELS[this.level]!.grain;
   }
   private get px(): number {
     return Math.min(LEVELS[this.level]!.px, devicePixelRatio || 1);
@@ -408,15 +435,31 @@ export class Stage {
 
   // ---------------------------------------------------------------- time
 
+  /** How often this screen draws at all. Has to be asked before there is anything to draw. */
+  rhythm(): Promise<void> {
+    return new Promise((done) => {
+      const at: number[] = [];
+      const look = (t: number): void => {
+        if (this.raf) return done();
+        at.push(t);
+        if (at.length < 12) return void requestAnimationFrame(look);
+        const gaps = at.slice(1).map((v, i) => (v - at[i]!) / 1000).sort((a, b) => a - b);
+        this.beat = Math.min(1 / 24, gaps[gaps.length >> 1]!);
+        done();
+      };
+      requestAnimationFrame(look);
+    });
+  }
+
   start(): void {
     if (this.raf) return;
     this.then = performance.now();
     const loop = (t: number): void => {
       this.raf = requestAnimationFrame(loop);
-      const dt = Math.min(0.1, (t - this.then) / 1000);
+      const dt = (t - this.then) / 1000;
       this.then = t;
       this.measure(dt);
-      this.frame(dt);
+      this.frame(Math.min(0.1, dt));
     };
     this.raf = requestAnimationFrame(loop);
   }
@@ -434,11 +477,12 @@ export class Stage {
     let steps = 0;
     if (!this.held && this.drops.length) {
       this.part += dt * HZ * this.speed;
-      steps = Math.min(Math.floor(this.part), 10);
+      const can = LEVELS[this.level]!;
+      steps = Math.min(Math.floor(this.part), can.steps);
       this.part -= Math.floor(this.part);
       if (this.hurry > 0 && this.speed > 0) {
         // as many as the machine can take, gently slower at the end
-        const extra = Math.min(this.hurry, Math.ceil(Math.min(this.level ? 5 : 8, 1 + this.hurry / 60)));
+        const extra = Math.min(this.hurry, Math.ceil(Math.min(can.hurry, 1 + this.hurry / 60)));
         this.hurry -= extra;
         steps += extra;
         this.calm = this.clock + steps / HZ;
@@ -500,33 +544,45 @@ export class Stage {
 
   private measure(dt: number): void {
     const p = this.pace;
-    if (p.locked || document.hidden) return;
-    if (p.rest > 0 || this.hurry > 0 || this.focus) {
-      p.rest = Math.max(p.rest - dt, this.hurry > 0 || this.focus ? 0.6 : 0);
+    // a tab that has just come back is not slow
+    if (p.locked || document.hidden || dt > 2) return;
+    if (this.focus || (p.rest > 0 && this.hurry <= 0)) {
+      p.rest = Math.max(p.rest - dt, this.focus ? 0.6 : 0);
       p.n = p.sum = 0;
       return;
     }
     p.sum += dt;
-    if (++p.n < 90) return;
+    if (++p.n < 90 && (p.sum < 1.6 || p.n < 5)) return;
     const mean = p.sum / p.n;
     p.n = p.sum = 0;
+    if (this.hurry > 0) {
+      // a fresh drop is always more work; only a picture that has nearly stopped says something
+      p.rest = 0.6;
+      if (mean > 1 / 14 && this.level < LAST) this.setLevel(this.level + (mean > 1 / 6 ? 3 : 2));
+      return;
+    }
     if (p.before) {
-      // did it help? If not, the brake is somewhere else (a phone that saves its battery draws 30 pictures a second)
-      const helped = mean < p.before * 0.88;
+      p.vain = mean < p.before * 0.88 ? 0 : p.vain + 1;
       p.before = 0;
-      if (!helped) {
+      if (p.vain > 1) {
+        // twice for nothing: the brake is somewhere else, so let it at least look nice
         p.locked = true;
-        this.setLevel(this.level - 1);
-        return;
+        return this.setLevel(p.from);
       }
     }
-    if (mean > 1 / 47 && this.level < LEVELS.length - 1) {
-      p.before = mean;
-      this.setLevel(this.level + 1);
+    if (mean <= Math.max(1 / SMOOTH, this.beat * 1.3)) return;
+    if (mean > 1 / 14 && this.level >= LAST - 1 && !p.told) {
+      p.told = true;
+      this.onTired();
     }
+    // the blurred one is only for those who would not see it move at all
+    if (this.level === LAST || (this.level === LAST - 1 && mean < 1 / 24)) return;
+    if (!p.vain) p.from = this.level;
+    p.before = mean;
+    this.setLevel(this.level + (mean > 1 / 9 ? 3 : mean > 1 / 20 ? 2 : 1));
   }
   private setLevel(n: number): void {
-    this.level = Math.min(LEVELS.length - 1, Math.max(0, n));
+    this.level = Math.min(LAST, Math.max(0, n));
     this.pace.rest = 1;
     this.w = 0;
     this.resize();

@@ -6,7 +6,7 @@ import { recordActivity } from './kit/activity';
 import { h } from './kit/dom';
 import { GameUi } from './kit/game/ui';
 import { LOOKS, type LookId } from './render/looks';
-import { Save } from './save';
+import { Save, today } from './save';
 import { NoLens, Stage } from './stage';
 import type { Bench, PageId } from './ui/bench';
 import { AtlasPage } from './ui/atlas';
@@ -50,7 +50,10 @@ export class App implements Bench {
 
   constructor(private readonly root: HTMLElement) {
     const canvas = root.querySelector('canvas')!;
-    this.stage = new Stage(canvas, this.save.data.level);
+    const { level, tuned } = this.save.data;
+    // one busy afternoon must not spoil the picture for good: every day a step better gets a chance
+    this.stage = new Stage(canvas, tuned === today() ? level : level - 1);
+    if (this.stage.level !== level) this.tuned(this.stage.level);
     if (!this.stage.sim) throw new NoLens();
     this.ui = new GameUi({ app: 'dots', root, outMs: 220, sound: (name) => this.sound(name) });
     this.camera = new Camera(this.stage);
@@ -70,7 +73,8 @@ export class App implements Bench {
     this.stage.blind = !this.save.data.eyes;
     this.stage.onFrame = (dt) => this.frame(dt);
     this.stage.onSeen = () => this.page?.seen?.();
-    this.stage.onLevel = (n) => this.save.update('level', () => n);
+    this.stage.onLevel = (n) => this.tuned(n);
+    this.stage.onTired = () => this.tired();
     let later: ReturnType<typeof setTimeout> | undefined;
     this.stage.onResize = () => {
       const { page } = this;
@@ -82,8 +86,20 @@ export class App implements Bench {
     window.addEventListener('hashchange', () => this.land());
   }
 
+  /** A phone cannot do anything about it, on a computer it is nearly always one switch. */
+  private tired(): void {
+    if (matchMedia('(pointer: coarse)').matches || !this.save.first('trha')) return;
+    this.ui.toast({ text: 'Kapka se trhá', sub: 'Pomůže zapnout v prohlížeči hardwarovou akceleraci', ms: 8000 });
+  }
+  private tuned(level: number): void {
+    this.save.update('level', () => level);
+    this.save.update('tuned', () => today());
+  }
+
   async boot(): Promise<void> {
-    await Promise.all([document.fonts.load('800 40px "Jost Variable"', 'DOTS'), document.fonts.load('500 16px "Jost Variable"', 'ěšč'), document.fonts.load('italic 400 20px "Old Standard TT"', 'Životě'), document.fonts.load('700 20px "Old Standard TT"', 'Podívat ě')]).catch(() => undefined);
+    // a hidden tab draws nothing, so the rhythm of the screen may not be waited for
+    const rhythm = Promise.race([this.stage.rhythm(), wait(500)]);
+    await Promise.all([rhythm, document.fonts.load('800 40px "Jost Variable"', 'DOTS'), document.fonts.load('500 16px "Jost Variable"', 'ěšč'), document.fonts.load('italic 400 20px "Old Standard TT"', 'Životě'), document.fonts.load('700 20px "Old Standard TT"', 'Podívat ě')]).catch(() => undefined);
     this.stage.start();
     this.written();
     this.ui.go('titul');
@@ -94,6 +110,7 @@ export class App implements Bench {
     setTimeout(() => boot?.remove(), 700);
     this.ear.load();
     this.lamps();
+    if (this.stage.soft) setTimeout(() => this.tired(), 2500);
   }
 
   /** The other lights get ready one after another, so that nobody waits for them later. */
