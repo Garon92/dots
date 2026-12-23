@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Snapshot } from '../src/sim/sim';
 import { HOMES } from '../src/world/homes';
 import { colorsOf, Watcher, type Body } from '../src/world/bodies';
-import { nearness, tallyOf, type Goal } from '../src/world/goals';
+import { buildsIn, nearness, tallyOf, type Goal } from '../src/world/goals';
 import { BUILDS, KINDS, kindOf, NATURES } from '../src/world/kinds';
 import { dice } from '../src/world/rng';
 import { WORLDS } from '../src/world/worlds';
@@ -65,6 +65,14 @@ describe('tvorové', () => {
     expect(name(only(worm))).toBe('Žížala');
     expect(name(only(donut))).toBe('Kobliha');
     expect(name(only(giant))).toBe('Ostrov');
+  });
+
+  it('obr s pár dírami je pořád obr, obr kolem jedné velké je kobliha', () => {
+    const gaps = [[-1, -0.7], [1.1, -0.5], [0, 1.2]] as const;
+    const maze = only(make(1300, (u, v) => (Math.hypot(u, v) < 1 && gaps.every(([x, y]) => Math.hypot(u * 2.4 - x, v * 2.4 - y) > 0.72) ? [u * 2.4, v * 2.4, 0] : null)));
+    expect(maze.hole).toBeGreaterThan(0.055);
+    expect(name(maze)).toBe('Ostrov');
+    expect(name(only(make(1300, (u, v) => (Math.hypot(u, v) < 1 && Math.hypot(u, v) > 0.62 ? [u * 2.9, v * 2.9, 0] : null))))).toBe('Kobliha');
   });
 
   it('pozná povahu', () => {
@@ -162,6 +170,12 @@ describe('přání hlavolamů', () => {
     expect(want({ want: 'cell', core: 2, coat: 1, many: 1 }, e)).toBe(1);
     expect(want({ want: 'cell', core: 1, coat: 2, many: 1 }, e)).toBe(0);
     expect(want({ want: 'both', a: { want: 'kind', build: 3, many: 1 }, b: { want: 'cell', core: 2, coat: 1, many: 2 } }, t, e)).toBe(0.5);
+  });
+  it('na archu patří každý tvar jednou, další stejný už nepomůže', () => {
+    const [e, t, d] = [only(egg), only(train), only(donut)];
+    expect(buildsIn(tally(e, t, e))).toEqual(new Set([2, 3]));
+    expect(nearness({ want: 'ark', many: 3 }, tally(e, e, e))).toBeCloseTo(1 / 3);
+    expect(nearness({ want: 'ark', many: 3 }, tally(e, t, d))).toBe(1);
   });
   it('pozná, kdo zůstal sám a kdo se s nikým nemíchá', () => {
     const one = (c: number) => only(make(130, disc(0.62, () => c)));

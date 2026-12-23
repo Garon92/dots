@@ -74,7 +74,7 @@ const ROWS: readonly Row[] = [
   ['rychliky', 'Rychlíky', 'Aspoň 3 rychlíky. Pruhovaný vlak, který někam opravdu jede.', 'Příští zastávka: kraj kapky', [RED, WHITE, BLUE], '00---+00-', '..x.xx..x', kind(3, 3, 1), 2, '-----+00-'],
   ['nudle', 'Polívka', 'Uvař nudlovou polívku. Osm dlouhých nudlí bude stačit.', 'Nudle jsou měkké', [YELLOW, ORANGE, RED], '000----00', '..xx..xx.', kind(8, 4), 2, '0-0-0--00'],
   ['krouzky', 'Dva kroužky', 'Ať jsou tu najednou aspoň 2 kroužky s dírou uprostřed.', 'Trefa', [PINK, TEAL, WHITE], '--0---++0', 'xx..x.x..', kind(2, 6), 2, '--0--+++- --0--0++-'],
-  ['planety', 'Planety', 'Ať se tu točí aspoň 3 planety. Mají jádro a kolem něj kůru.', 'Vesmír na sklíčku', [ORANGE, BLUE, YELLOW], '0-+++0000', 'x.x.x...x', kind(3, 2, 2), 2, ''],
+  ['planety', 'Planety', 'Ať se tu točí aspoň 2 planety. Mají jádro a kolem něj kůru.', 'Vesmír na sklíčku', [ORANGE, BLUE, YELLOW], '++000-+0-', '.x.x..xx.', kind(2, 2, 2), 2, '++000++0+'],
   // only a few cards are fixed
   ['uhori', 'Úhoři', 'Aspoň 3 úhoři. Dlouzí, hladcí a pořád na cestách.', 'Zkus je chytit', [TEAL, VIOLET, GREEN], '0-0000---', 'xx..x....', kind(3, 4, 1), 2, '0-000---+'],
   ['zloutky', 'Dvojí žloutky', 'Vajíčka v modré skořápce: aspoň 3 s červeným žloutkem a 3 se žlutým.', 'Slepice kroutí hlavou', [RED, BLUE, YELLOW], '-00000-0-', '..x..x.x.', { want: 'both', a: { want: 'cell', core: 0, coat: 1, many: 3 }, b: { want: 'cell', core: 2, coat: 1, many: 3 } }, 3, '+000-0-0+'],
