@@ -88,7 +88,8 @@ export const KINDS: readonly Kind[] = NAMES.map(([name, whom, note], id) => {
 const GIANT = 560;
 export function buildOf(b: Body): number {
   if (b.n < 26) return 0;
-  if (b.hole > 0.055) return 6;
+  // a maze with a few gaps is not a doughnut, no matter how big it is
+  if (b.hole > (b.n >= GIANT ? 0.17 : 0.055)) return 6;
   const long = b.long > 2.1 || (b.long > 1.7 && b.round < 0.55);
   if (long) return b.stripes >= 3 ? 3 : 4;
   if (b.n >= GIANT) return 7;

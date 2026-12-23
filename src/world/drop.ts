@@ -2,7 +2,7 @@
 import type { DishSpec } from '../sim/sim';
 import { kick } from '../sim/law';
 import { countsOf, type Recipe } from './recipe';
-import { dice, gauss } from './rng';
+import { dice, gauss, newSeed } from './rng';
 
 /** how much the water thickens per neighbour */
 export const THICK = 0.1;
@@ -97,4 +97,30 @@ export function pour(r: Recipe, s: Shape, total: number, dish = 0): Crowd {
     kind.set([c, dish, rng() * 256, 0], i * 4);
   }
   return { state, kind, n };
+}
+
+/**
+ * The same life in a drop of another shape: whoever fits in stays where he was, and what is new at the edges is as
+ * full as the rest. When a phone is turned, the drop turns with it. Places are counted from the middle of the drop.
+ */
+export function refit(c: Crowd, r: Recipe, was: Pick<Shape, 'a' | 'b' | 'round'>, now: Pick<Shape, 'a' | 'b' | 'round'>): Crowd {
+  const turn = was.a > was.b !== now.a > now.b;
+  const old: Shape = { x: 0, y: 0, a: turn ? was.b : was.a, b: turn ? was.a : was.b, round: was.round };
+  const next: Shape = { ...now, x: 0, y: 0 };
+  const more = pour({ ...r, layout: 'random', seed: newSeed() }, next, Math.round((c.n * areaOf(next)) / areaOf(old)));
+  const state = new Float32Array((c.n + more.n) * 4);
+  const kind = new Uint8Array((c.n + more.n) * 4);
+  let n = 0;
+  const take = (from: Crowd, i: number, place: readonly number[]): void => {
+    state.set(place, n * 4);
+    kind.set(from.kind.subarray(i * 4, i * 4 + 4), n * 4);
+    n++;
+  };
+  for (let i = 0; i < c.n; i++) {
+    const [x, y, vx, vy] = c.state.subarray(i * 4, i * 4 + 4) as unknown as [number, number, number, number];
+    const place = turn ? [-y, x, -vy, vx] : [x, y, vx, vy];
+    if (inside(next, place[0]!, place[1]!, 0.99)) take(c, i, place);
+  }
+  for (let i = 0; i < more.n; i++) if (!inside(old, more.state[i * 4]!, more.state[i * 4 + 1]!)) take(more, i, more.state.subarray(i * 4, i * 4 + 4) as unknown as number[]);
+  return { state: state.slice(0, n * 4), kind: kind.slice(0, n * 4), n };
 }

@@ -6,7 +6,7 @@ import { decode, encode, packColors, unpackColors, type Slide } from '../world/l
 import { copy, cross, fixRecipe, mutate, randomMatrix, resize, type Recipe } from '../world/recipe';
 import { dice, newSeed, type Rng } from '../world/rng';
 import { PALETTES, WORLDS } from '../world/worlds';
-import type { Bench } from './bench';
+import type { Bench, PageId } from './bench';
 import type { Page } from './page';
 import { knob, sign } from './parts';
 
@@ -20,6 +20,8 @@ const WORTH = [0.1, 0.4, 0.9, 1.4, 0.9, 0.7, 1.8, 1.2];
 
 export class BreedPage implements Page {
   readonly el: HTMLElement;
+  /** where Zpět leads */
+  from: PageId = 'titul';
   readonly rush = 9;
   private brood: Pup[] = [];
   private past: { brood: Pup[]; parents: number[] }[] = [];

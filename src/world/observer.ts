@@ -3,13 +3,15 @@ import type { Snapshot } from '../sim/sim';
 import { Watcher, type Body, type Plane } from './bodies';
 import type { Answer, Question } from './watch.worker';
 
-export type Seen = (bodies: Body[], owner: Int32Array, s: Snapshot) => void;
+/** `at` = when the copy was made, in seconds of the life in the drop */
+export type Seen = (bodies: Body[], owner: Int32Array, s: Snapshot, at: number) => void;
 
 export class Observer {
   private worker: Worker | null = null;
   private readonly own = new Watcher();
   private readonly spare: { state: Float32Array; kind: Uint8Array }[] = [];
   private epoch = 0;
+  private at = 0;
   /** waiting for an answer */
   busy = false;
 
@@ -34,8 +36,9 @@ export class Observer {
 
   /** Takes the buffers of `s` away; put what it returns in their place. */
   look(s: Snapshot, plane: Plane, dt: number[], time: number): Snapshot {
+    this.at = time;
     if (!this.worker) {
-      this.seen(this.own.look(s, plane, dt, time), this.own.owner, s);
+      this.seen(this.own.look(s, plane, dt, time), this.own.owner, s, time);
       return s;
     }
     this.busy = true;
@@ -52,7 +55,7 @@ export class Observer {
     const old = a.epoch === this.epoch ? this.kept : a;
     if (old !== a) {
       this.kept = a;
-      this.seen(a.bodies, a.owner, a);
+      this.seen(a.bodies, a.owner, a, this.at);
     }
     if (old && this.spare.length < 2) this.spare.push({ state: old.state, kind: old.kind });
   }

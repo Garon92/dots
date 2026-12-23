@@ -32,7 +32,7 @@ export const PWA_APPS: Record<AppId, PwaApp> = {
   ryby: { id: 'ryby', name: 'Ryby', tagline: 'Dědův rybářský deník', description: 'Čtyři české vody, 59 druhů ryb, jeden prut a kocour Mourek.', category: 'play', accent: '#0ea5e9', path: '/ryby/' },
   komari: { id: 'komari', name: 'Komáři', tagline: 'Nevzbuď tátu!', description: 'Noční komiks s plácačkou: šest pokojů, šest záporáků a jeden táta, který spí opravdu lehce.', category: 'play', accent: '#ff4757', path: '/komari/' },
   spojovacka: { id: 'spojovacka', name: 'Spojovačka', tagline: 'Zašij, co sežrali moli', description: 'Moli sežrali babiččinu deku. Spojuj knoflíky, zašívej díry a vrať na ni celý svět.', category: 'play', accent: '#f59e0b', path: '/spojovacka/' },
-  dots: { id: 'dots', name: 'Dots', tagline: 'Živé barevné tečky', description: 'Živá simulace částic: z pár pravidel vznikají buňky, řetězy i lov.', category: 'play', accent: '#14b8a6', path: '/dots/' },
+  dots: { id: 'dots', name: 'Dots', tagline: 'Život v kapce vody', description: 'Kapka vody pod mikroskopem. Z teček se v ní samy skládají housenky, planety i velryby. Hledej je, foť do atlasu a šlechti nové.', category: 'play', accent: '#14b8a6', path: '/dots/' },
 };
 
 export interface G92PwaOverrides {

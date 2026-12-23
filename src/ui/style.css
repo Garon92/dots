@@ -544,6 +544,11 @@
 }
 @media (max-height: 460px) {
   .puzzle__panel { width: min(320px, 44vw); gap: 7px; top: calc(50% + 24px); }
+  /* the drop is as high as the screen, the name goes over the cards */
+  .puzzle .top > .grow { order: 1; }
+  .puzzle .top__title { order: 2; font-size: 1.2rem; padding-right: 4px; }
+  .puzzle .top__title small { display: none; }
+  .puzzle .top > .grow ~ .knob { order: 3; }
   .wish { min-height: 66px; padding: 5px 10px 5px 6px; }
   .wish__pic { width: 58px; height: 58px; }
   .wish__art { width: 42px; height: 42px; }
@@ -559,3 +564,21 @@
 .ghost::after { content: ''; position: absolute; width: 5px; height: 5px; left: -2.5px; top: -2.5px; border-radius: 50%; background: #ffe2a0; box-shadow: 0 0 0 1.5px rgb(10 14 16 / 0.75); }
 .ghost.is-down::before { transform: scale(0.72); }
 .ghost[hidden] { display: none; }
+
+/* keys in the settings, only for those who have some */
+.gk[data-touch] .if-keys { display: none; }
+.keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 14px; margin: 0; padding: 11px 0 12px; border-bottom: 1px solid var(--gk-line); font-size: 0.9rem; line-height: 1.2; }
+.keys__title { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 3px; font-size: 1rem; }
+.keys__title small { font-size: 0.8rem; opacity: 0.7; }
+.keys div { display: grid; grid-template-columns: 66px minmax(0, 1fr); align-items: center; gap: 8px; }
+.keys dt, .keys dd { margin: 0; }
+.keys kbd { display: inline-block; min-width: 24px; padding: 3px 6px; border-radius: 4px; text-align: center; font: 600 0.78rem/1.2 var(--gk-font); color: var(--ink); background: linear-gradient(180deg, #fffaf0, #eadcbd); box-shadow: 0 0 0 1px rgb(90 60 20 / 0.45), 0 2px 0 rgb(90 60 20 / 0.35); }
+
+/* the ark: who has come lights up */
+.wish__crew { flex: 1 0 100%; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.wish__crew:empty { display: none; }
+.wish:has(.wish__crew:not(:empty)) { flex-wrap: wrap; row-gap: 4px; }
+.wish:has(.wish__crew:not(:empty)) .wish__text { flex: 1 1 0; min-width: 0; }
+.wish__crew span { max-width: 40px; opacity: 0.32; filter: grayscale(1); transition: opacity 0.5s, filter 0.5s, transform 0.5s cubic-bezier(0.3, 1.5, 0.5, 1); transform: scale(0.88); }
+.wish__crew .is-here { opacity: 1; filter: none; transform: none; }
+.wish__crew svg { display: block; width: 100%; overflow: visible; }

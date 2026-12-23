@@ -83,6 +83,8 @@ export class Stage {
   attention: Attention | null = null;
   /** seconds in the drops */
   clock = 0;
+  /** by the same clock: when `bodies` were where they say */
+  seenAt = 0;
   /** seconds outside of them */
   time = 0;
   /** steps still to be made in a hurry */
@@ -95,6 +97,9 @@ export class Stage {
   private raf = 0;
   private then = 0;
   private asked = 0;
+  /** seconds of the life in the drop: when the last copy was asked for, and when the hurry ended */
+  private copied = 0;
+  private calm = 0;
   level = 0;
   private readonly pace = { n: 0, sum: 0, rest: 1.5, before: 0, locked: false };
   onFrame: (dt: number) => void = () => {};
@@ -111,12 +116,15 @@ export class Stage {
     this.sim = new Sim(gl, CAP);
     this.lens = new Lens(gl);
     this.eyes = this.lens.eyes = new Eyes(gl);
-    this.observer = new Observer((bodies, owner, s) => {
+    this.observer = new Observer((bodies, owner, s, at) => {
       this.bodies = bodies;
       this.owner = owner;
       this.last = s;
+      this.seenAt = at;
       this.gone(s);
-      this.eyes.meet(bodies, owner, s, (d, k) => this.paints[d]?.[k] ?? [1, 1, 1], this.time);
+      // dots of a hurrying drop are long gone from the places in the copy, eyes would hang in the water
+      if (this.hurry > 0 || at < this.calm) this.eyes.forget();
+      else this.eyes.meet(bodies, owner, s, (d, k) => this.paints[d]?.[k] ?? [1, 1, 1], this.time);
       this.onSeen();
     });
     canvas.addEventListener('webglcontextlost', (e) => {
@@ -196,7 +204,7 @@ export class Stage {
     list.forEach((d, i) => this.paint(i, d.colors));
     this.hurry = rush * HZ;
     this.part = 0;
-    this.clock = 0;
+    this.clock = this.calm = 0;
     this.pace.rest = 1.5;
   }
 
@@ -422,7 +430,7 @@ export class Stage {
     this.blend(dt);
     this.onFrame(dt);
     const { sim, lens } = this;
-    if (sim.poll()) sim.snapshot = this.observer.look(sim.snapshot, sim.plane, this.shapes.map((_, i) => sim.dish(i)?.dt ?? 0.55), this.clock);
+    if (sim.poll()) sim.snapshot = this.observer.look(sim.snapshot, sim.plane, this.shapes.map((_, i) => sim.dish(i)?.dt ?? 0.55), this.copied);
     let steps = 0;
     if (!this.held && this.drops.length) {
       this.part += dt * HZ * this.speed;
@@ -433,6 +441,7 @@ export class Stage {
         const extra = Math.min(this.hurry, Math.ceil(Math.min(this.level ? 5 : 8, 1 + this.hurry / 60)));
         this.hurry -= extra;
         steps += extra;
+        this.calm = this.clock + steps / HZ;
       }
       for (let i = 0; i < steps; i++) sim.step(this.touches);
       this.clock += steps / HZ;
@@ -440,7 +449,7 @@ export class Stage {
     const moving = !this.held && this.speed > 0;
     if (steps && !this.observer.busy && this.time - this.asked > (this.level ? 0.14 : 0.1)) {
       this.asked = this.time;
-      sim.request();
+      if (sim.request()) this.copied = this.clock;
     }
     this.eyes.live(dt, this.time, this.attention);
     lens.time = this.time;
@@ -553,11 +562,16 @@ export class Stage {
   /** What is seen right now. */
   picture(done: (c: HTMLCanvasElement) => void): void {
     this.jobs.push(() => {
-      this.lens.draw(this.sim, 0);
+      const { lens } = this;
+      // the flash that goes with it belongs to the screen, not to the picture
+      const was = { blur: lens.blur, dim: lens.dim, lamp: lens.lamp, flash: lens.flash };
+      Object.assign(lens, { blur: 0, dim: 1, lamp: 1, flash: 0 });
+      lens.draw(this.sim, 0);
       const c = document.createElement('canvas');
       c.width = this.canvas.width;
       c.height = this.canvas.height;
       c.getContext('2d')!.drawImage(this.canvas, 0, 0);
+      Object.assign(lens, was);
       done(c);
     });
   }

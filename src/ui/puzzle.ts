@@ -4,7 +4,8 @@ import { h } from '../kit/dom';
 import type { LookId } from '../render/looks';
 import type { Drop } from '../stage';
 import { areaOf } from '../world/drop';
-import { nearness, tallyOf, type Goal } from '../world/goals';
+import { buildsIn, nearness, tallyOf, type Goal } from '../world/goals';
+import { BUILDS } from '../world/kinds';
 import { distance, nearestWay, PUZZLE_AREA, PUZZLES, recipeOf, speciesOf, turned, type Puzzle, type Sign } from '../world/puzzles';
 import { clamp, countsOf } from '../world/recipe';
 import type { Body } from '../world/bodies';
@@ -43,6 +44,8 @@ export class PuzzlePage implements Page {
   private readonly number = h('small');
   private readonly art = h('span', { class: 'wish__art' });
   private readonly ask = h('p');
+  /** all eight builds in a row, who is here lights up */
+  private readonly crew = h('div', { class: 'wish__crew', 'aria-hidden': 'true' });
   private readonly ring: SVGCircleElement;
   private readonly full: SVGCircleElement;
   private readonly grid = h('div', { class: 'ties', role: 'group', 'aria-label': 'Kdo má koho rád' });
@@ -64,7 +67,7 @@ export class PuzzlePage implements Page {
     this.panel = h(
       'aside',
       { class: 'puzzle__panel' },
-      h('div', { class: 'wish paper' }, h('span', { class: 'wish__pic' }, ring, this.art), h('div', { class: 'wish__text' }, this.ask)),
+      h('div', { class: 'wish paper' }, h('span', { class: 'wish__pic' }, ring, this.art), h('div', { class: 'wish__text' }, this.ask), this.crew),
       (this.body = h('div', { class: 'puzzle__body' }, this.grid, h('div', { class: 'puzzle__foot' }, this.say, this.count), this.result)),
     );
     this.el = h(
@@ -91,6 +94,7 @@ export class PuzzlePage implements Page {
     this.number.textContent = `${this.i + 1} z ${PUZZLES.length}`;
     this.ask.textContent = p.ask;
     this.art.innerHTML = goalArt(p.goal, p.colors);
+    this.crew.replaceChildren(...(p.goal.want === 'ark' ? BUILDS.map((b, build) => h('span', { title: b.name, html: goalArt({ want: 'kind', build, many: 1 }, p.colors) })) : []));
     this.result.hidden = true;
     this.body.style.minHeight = '';
     this.halo.hidden = true;
@@ -216,9 +220,19 @@ export class PuzzlePage implements Page {
     if (p.width < w * 0.72) return { x: 10, y: ht < 460 ? 8 : top, w: p.left - 22, h: ht - (ht < 460 ? 8 : top) - 12 };
     return { x: 8, y: top, w: w - 16, h: p.top - top - 8 };
   }
-  drops(): Drop[] {
+  private get wide(): number {
     const f = this.frame();
-    const wide = clamp(f.w / Math.max(1, f.h), 0.62, 1.7);
+    return clamp(f.w / Math.max(1, f.h), 0.62, 1.7);
+  }
+  resized(): boolean {
+    const { stage } = this.o;
+    if (stage.drops.length !== 1) return false;
+    const s = stage.shape(0);
+    this.arrange();
+    return Math.abs(this.wide / (s.a / s.b) - 1) < 0.08;
+  }
+  drops(): Drop[] {
+    const { wide } = this;
     const b = Math.sqrt(PUZZLE_AREA / areaOf({ x: 0, y: 0, a: wide, b: 1, round: ROUND }));
     const recipe = recipeOf(this.cards, 7919 + Math.floor(Math.random() * 1e6));
     return [{ recipe, colors: this.p.colors, a: b * wide, b, round: ROUND }];
@@ -241,7 +255,12 @@ export class PuzzlePage implements Page {
     const dt = clamp(stage.clock - this.then, 0, 0.5);
     this.then = stage.clock;
     if (stage.rushing || !this.totals.length || this.solved) return;
-    const near = nearness(this.p.goal, tallyOf(stage.bodies as Body[], this.totals));
+    const tally = tallyOf(stage.bodies as Body[], this.totals);
+    const near = nearness(this.p.goal, tally);
+    if (this.p.goal.want === 'ark') {
+      const here = buildsIn(tally);
+      [...this.crew.children].forEach((el, i) => el.classList.toggle('is-here', here.has(i)));
+    }
     this.near += (near - this.near) * (near > this.near ? 0.5 : 0.25);
     // a creature may hide for a moment, that does not spoil everything
     const before = Math.floor(this.held);

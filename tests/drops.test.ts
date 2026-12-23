@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { colorName, colorNames } from '../src/ui/parts';
 import { force, LIMITS, MAX_SPECIES, PHYSICS, tent } from '../src/sim/law';
-import { areaOf, inside, pour, type Shape } from '../src/world/drop';
+import { areaOf, inside, pour, refit, type Shape } from '../src/world/drop';
 import { decode, encode, fromHash, packColors, toHash, unpackColors } from '../src/world/link';
 import { OLD } from '../src/world/old';
 import { countsOf, cross, crowdOf, fixRecipe, mutate, randomMatrix, resize, sameLikes, type Recipe } from '../src/world/recipe';
@@ -127,5 +127,33 @@ describe('krabičky', () => {
       const names = colorNames(p).map((c) => c.nom);
       expect(new Set(names).size, `${p.join(' ')}: ${names.join(', ')}`).toBe(p.length);
     }
+  });
+});
+
+describe('kapka v jiném okně', () => {
+  const at = (a: number, b: number): Shape => ({ x: 0, y: 0, a, b, round: 3.6 });
+  const recipe = WORLDS[0]!.recipe;
+  const full = pour(recipe, at(6, 4), 900);
+  const places = (c: { state: Float32Array; n: number }): Set<string> => new Set(Array.from({ length: c.n }, (_, i) => `${c.state[i * 4]!.toFixed(3)} ${c.state[i * 4 + 1]!.toFixed(3)}`));
+  const dense = (n: number, s: Shape): number => n / areaOf(s);
+
+  it('v menší zůstane, kdo se vejde, a nikdo se nehne', () => {
+    const c = refit(full, recipe, at(6, 4), at(5, 3.5));
+    const before = places(full);
+    expect([...places(c)].every((p) => before.has(p))).toBe(true);
+    expect(dense(c.n, at(5, 3.5)) / dense(900, at(6, 4))).toBeCloseTo(1, 0);
+    for (let i = 0; i < c.n; i++) expect(inside(at(5, 3.5), c.state[i * 4]!, c.state[i * 4 + 1]!)).toBe(true);
+  });
+  it('ve větší zůstanou všichni a kraj se doplní stejně hustě', () => {
+    const c = refit(full, recipe, at(6, 4), at(8, 5));
+    const after = places(c);
+    expect([...places(full)].filter((p) => !after.has(p))).toEqual([]);
+    expect(Math.abs(dense(c.n, at(8, 5)) / dense(900, at(6, 4)) - 1)).toBeLessThan(0.08);
+    for (let i = 0; i < c.n; i++) expect(c.kind[i * 4]!).toBeLessThan(recipe.species);
+  });
+  it('s mobilem se otočí i ona', () => {
+    const c = refit(full, recipe, at(6, 4), at(4, 6));
+    expect(c.n).toBeGreaterThan(880);
+    expect([c.state[0], c.state[1]]).toEqual([-full.state[1]!, full.state[0]]);
   });
 });

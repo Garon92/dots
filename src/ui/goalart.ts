@@ -48,7 +48,10 @@ export function goalArt(g: Goal, colors: readonly string[]): string {
   let s = '';
   if (g.want === 'cell') s = disc(36, 36, 22, c(g.coat)) + disc(36, 36, 12.5, c(g.core), 1.2) + eyes(36, 34, 4.6);
   else if (g.want === 'both') return `<svg viewBox="0 0 72 72" aria-hidden="true"><g transform="translate(-4 -6) scale(.68)">${inner(g.a, colors)}</g><g transform="translate(27 29) scale(.62)">${inner(g.b, colors)}</g></svg>`;
-  else if (g.want === 'held') s = [[23, 25, 13.5], [50, 26, 11.5], [36, 51, 12.5]].map(([x, y, r], i) => disc(x!, y!, r!, c(i % 2)) + eyes(x!, y! - 1, 3.4)).join('');
+  else if (g.want === 'ark') {
+    const wave = (y: number, w: number): string => `<path d="M3 ${y}c4-5 7-5 11 0s7 5 11 0 7-5 11 0 7 5 11 0 7-5 11 0 7 5 11 0" fill="none" stroke="${INK}" stroke-width="${w + 1.8}" stroke-linecap="round"/><path d="M3 ${y}c4-5 7-5 11 0s7 5 11 0 7-5 11 0 7 5 11 0 7-5 11 0 7 5 11 0" fill="none" stroke="${c(0)}" stroke-width="${w}" stroke-linecap="round"/>`;
+    s = `<path d="M20 38V24h32v14Z" fill="${c(1)}" stroke="${INK}" stroke-width="1.600" stroke-linejoin="round"/><path d="M15 25 36 10l21 15Z" fill="${c(2)}" stroke="${INK}" stroke-width="1.600" stroke-linejoin="round"/>${eyes(36, 30, 4)}<path d="M6 37h60c-1 13-8 22-17 23H23C14 59 7 50 6 37Z" fill="#c58a4a" stroke="${INK}" stroke-width="1.700" stroke-linejoin="round"/><path d="M9 45h54M14 53h44" stroke="${INK}" stroke-width="1" opacity=".45"/>${wave(60, 3.6)}`;
+  } else if (g.want === 'held') s = [[23, 25, 13.5], [50, 26, 11.5], [36, 51, 12.5]].map(([x, y, r], i) => disc(x!, y!, r!, c(i % 2)) + eyes(x!, y! - 1, 3.4)).join('');
   else if (g.want === 'apart') {
     const spots = colors.length > 2 ? [[24, 25, 14], [50, 31, 11.5], [31, 53, 11.5]] : [[25, 27, 15.5], [49, 48, 13.5]];
     s = spots.map(([x, y, r], i) => disc(x!, y!, r!, c(i)) + eyes(x!, y! - 1, 3.6)).join('');

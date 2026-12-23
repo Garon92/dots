@@ -112,8 +112,8 @@ export const APPS: readonly G92App[] = [
   {
     id: 'dots',
     name: 'Dots',
-    tagline: 'Živé barevné tečky',
-    description: 'Živá simulace částic: z pár pravidel vznikají buňky, řetězy i lov.',
+    tagline: 'Život v kapce vody',
+    description: 'Kapka vody pod mikroskopem. Z teček se v ní samy skládají housenky, planety i velryby. Hledej je, foť do atlasu a šlechti nové.',
     category: 'play',
     accent: '#14b8a6',
     icon: ICONS.dots,

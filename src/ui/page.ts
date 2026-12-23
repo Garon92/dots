@@ -13,6 +13,8 @@ export interface Page {
   readonly light?: LookId;
   /** The size of the screen is known: where the drops are seen. */
   arrange(): void;
+  /** The screen has another size. True when the same drops fit it, otherwise others are asked for in a moment. */
+  resized?(): boolean;
   tick?(dt: number): void;
   /** Somebody has touched the water; `body` is the creature that was there. */
   tap?(x: number, y: number, body: Body | null): void;

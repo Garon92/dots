@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ikona</title>
+    <style>
+      /* everything in hundredths of the icon */
+      html, body { margin: 0; height: 100%; overflow: hidden; }
+      body { --room: 1; display: grid; place-content: center; background: radial-gradient(circle at 34% 24%, #24505b, #0f2630 46%, #050d13 92%); }
+      .maska { --room: 0.8; }
+      .eyepiece { position: relative; width: calc(89vmin * var(--room)); aspect-ratio: 1; border-radius: 50%; }
+      .eyepiece > * { position: absolute; border-radius: 50%; }
+      .shade { inset: 0; box-shadow: 0 calc(3.2vmin * var(--room)) calc(6vmin * var(--room)) rgb(0 0 0 / 0.65); }
+      .rim { inset: 0; background: conic-gradient(from -42deg, #fff3cf, #f1cc7f 24deg, #b98436 62deg, #6b4517 108deg, #8f6225 146deg, #d9a956 176deg, #ffe9b4 200deg, #d39d48 226deg, #7f541d 262deg, #6b4517 292deg, #c08c3e 326deg, #fff3cf); }
+      .lathe { inset: 3.4%; background: conic-gradient(from 138deg, #ffeab8, #dba654 30deg, #8a5c22 76deg, #5a3812 118deg, #9a6c2c 168deg, #f0cc85 196deg, #a97634 240deg, #5a3812 288deg, #b8853b 330deg, #ffeab8); }
+      .dark { inset: 6.8%; background: #071218; box-shadow: 0 0 0 calc(0.5vmin * var(--room)) #3c2409; }
+      .water { inset: 7.4%; overflow: hidden; }
+      canvas { display: block; width: 100%; height: 100%; }
+      .glass { inset: 7.4%; background: radial-gradient(circle at 50% 50%, transparent 78%, rgb(0 6 10 / 0.5) 97%), radial-gradient(ellipse 60% 22% at 40% 8%, rgb(255 255 255 / 0.3), transparent 72%); }
+    </style>
+  </head>
+  <body>
+    <div class="eyepiece"><i class="shade"></i><i class="rim"></i><i class="lathe"></i><i class="dark"></i><div class="water"><canvas></canvas></div><i class="glass"></i></div>
+    <script type="module" src="./ikona.ts"></script>
+  </body>
+</html>

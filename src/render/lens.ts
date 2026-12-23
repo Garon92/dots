@@ -104,7 +104,8 @@ void main() {
   float grow = age >= 1.0 ? 1.0 : 1.0 - pow(1.0 - age, 3.0) * cos(age * 5.0);
   vec2 c = (s.xy + s.zw * dish(k.g, 17).z * uAhead - dish(k.g, 16).xy) * view.z + view.xy;
   float r = max(style.x * view.z * (0.86 + 0.28 * seed), 1.05 * uPx) * grow;
-  float R = r + uBlur;
+  // a dot that has just been born has no size at all
+  float R = max(r + uBlur, 0.02);
   vP = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0;
   float a = seed * 40.0 + uTime * (0.4 + seed) * (k.b % 2u == 0u ? 1.0 : -1.0);
   vTurn = vec2(cos(a), sin(a));
@@ -120,7 +121,13 @@ uniform vec2 uTexel;
 uniform float uFirst;
 in vec2 at;
 out vec4 o;
-vec3 take(vec2 d) { vec3 c = texture(uFrom, at + d * uTexel).rgb; return uFirst > 0.0 ? c / (1.0 + max(c.r, max(c.g, c.b)) * uFirst) : c; }
+vec3 take(vec2 d) {
+  vec3 c = texture(uFrom, at + d * uTexel).rgb;
+  if (uFirst <= 0.0) return c;
+  // one broken point would grow into a black hole on the way through all the maps
+  c = mix(vec3(0.0), min(c, 64.0), greaterThanEqual(c, vec3(0.0)));
+  return c / (1.0 + max(c.r, max(c.g, c.b)) * uFirst);
+}
 void main() {
   vec3 c = take(vec2(0.0)) * 4.0 + take(vec2(1, 1)) + take(vec2(-1, 1)) + take(vec2(1, -1)) + take(vec2(-1, -1));
   o = vec4(c / 8.0, 1.0);

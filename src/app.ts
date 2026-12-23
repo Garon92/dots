@@ -24,6 +24,11 @@ import { fromHash, type Slide } from './world/link';
 import { PUZZLES } from './world/puzzles';
 import { BOXES, worldOf } from './world/worlds';
 
+/** What fingers do not need to know: keys over a drop. */
+const KEYS: readonly (readonly [string, string])[] = [
+  ['Šipky', 'pohyb po kapce'], ['Mezerník', 'ťuknout, podržet'], ['1 až 6', 'nástroje'], ['C', 'barva do kapátka'], ['+ −', 'přiblížit, oddálit'], ['P', 'zastavit čas'],
+  ['R', 'recept'], ['L', 'další světlo'], ['Z', 'zamíchat'], ['K', 'jen se koukat'], ['M', 'ticho'], ['Esc', 'zpátky'],
+];
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 export class App implements Bench {
@@ -68,8 +73,10 @@ export class App implements Bench {
     this.stage.onLevel = (n) => this.save.update('level', () => n);
     let later: ReturnType<typeof setTimeout> | undefined;
     this.stage.onResize = () => {
-      this.page?.arrange();
+      const { page } = this;
       clearTimeout(later);
+      if (!page || page.resized?.()) return;
+      if (!page.resized) page.arrange();
       later = setTimeout(() => this.lay(true), 260);
     };
     window.addEventListener('hashchange', () => this.land());
@@ -137,7 +144,10 @@ export class App implements Bench {
   settings(): void {
     const { save, stage, ui } = this;
     ui.openSettings({
-      rows: [{ kind: 'switch', label: 'Oči', hint: 'Bez nich je to skoro vážná věda', get: () => save.data.eyes, set: (v) => (save.update('eyes', () => v), (stage.blind = !v)) }],
+      rows: [
+        { kind: 'switch', label: 'Oči', hint: 'Bez nich je to skoro vážná věda', get: () => save.data.eyes, set: (v) => (save.update('eyes', () => v), (stage.blind = !v)) },
+        { kind: 'node', el: h('dl', { class: 'keys if-keys' }, h('dt', { class: 'keys__title' }, 'Klávesy nad kapkou', h('small', null, 'Hrát se dá i s ovladačem')), ...KEYS.map(([k, what]) => h('div', null, h('dt', null, h('kbd', null, k)), h('dd', null, what)))) },
+      ],
       about: h(
         'div',
         { class: 'gk-about' },
@@ -232,9 +242,12 @@ export class App implements Bench {
     });
     ui.screen('slechteni', {
       el: this.breed.el,
-      back: 'titul',
-      enter: (from) => {
-        this.breed.show(from as Slide | undefined);
+      back: () => ui.go(this.breed.from),
+      enter: (one, from) => {
+        // back leads to the drop they came from, as long as it is still the same one
+        if (one && from === 'kapka') this.breed.from = 'kapka';
+        else if (from !== 'kapka' || this.drop.from === 'slechteni') this.breed.from = 'titul';
+        this.breed.show(one as Slide | undefined);
         on(this.breed, false, false);
       },
     });
@@ -258,8 +271,8 @@ export class App implements Bench {
       el: this.atlas.el,
       back: () => this.atlas.back(),
       enter: (_, from) => {
-        if (from === 'titul') this.atlas.from = 'titul';
-        else if (from === 'kapka' && this.drop.from !== 'atlas') this.atlas.from = 'kapka';
+        // a drop that was opened from the atlas leads back to it, so the way out must be another one
+        this.atlas.from = from === 'kapka' && this.drop.from !== 'atlas' ? 'kapka' : 'titul';
         this.atlas.show();
         on(this.atlas, false, false);
       },

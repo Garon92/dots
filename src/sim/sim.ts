@@ -401,6 +401,8 @@ export class Sim {
       y1 = Math.max(y1, d.y + d.b * 1.06);
       species = Math.max(species, d.species);
     });
+    // nothing lies there, an atlas without a single picture for example
+    if (!list.length) [x0, y0, x1, y1] = [-1, -1, 1, 1];
     this.dishes.put(0, 0, DISH_TEXELS, MAX_DISHES, this.dishData);
     this.species = species;
     this.tiles = species > 4 ? [4, 2] : [Math.max(1, species), 1];
@@ -526,8 +528,8 @@ export class Sim {
   snapshot: Snapshot = { state: new Float32Array(0), kind: new Uint8Array(0), n: 0 };
 
   /** Asks for a copy of all dots, unless one is on its way. */
-  request(): void {
-    if (this.fence) return;
+  request(): boolean {
+    if (this.fence) return false;
     const { gl } = this;
     this.asked = this.live;
     const rows = this.live / WIDTH;
@@ -544,6 +546,7 @@ export class Sim {
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
     this.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
+    return true;
   }
   /** True once when the copy has arrived. */
   poll(): boolean {

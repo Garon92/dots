@@ -12,9 +12,13 @@ import { Program, type GL, type Tex } from './gl';
 
 /** dots one eye holds on to */
 const HOLD = 4;
+/** they belong together when they are this close, further than the other number they do not */
+const [NEAR, LOST] = [0.45, 0.9];
 const MOST = 160;
 /** floats of one eye in the buffer: dots, offset + size, gaze + lid + fade, colour + wide */
 const SIZE = 16;
+/** reaches in one piece of a slice across a head */
+const BIN = 0.08;
 /** smaller bodies are too small for eyes */
 const LEAST = 16;
 
@@ -42,10 +46,20 @@ void main() {
   float r = aPlace.z * view.z, small = r / uPx;
   float fade = aLook.w * smoothstep(1.9, 3.1, small) * view.w * (1.0 - smoothstep(1.0, 5.0, uBlur / uPx));
   if (fade <= 0.0) return;
-  vec2 p = vec2(0.0);
   float ahead = dish(d, 17).z * uAhead;
-  for (int i = 0; i < ${HOLD}; i++) { vec4 s = dot_(spot(int(aHold[i]))); p += s.xy + s.zw * ahead; }
-  p = p / ${HOLD}.0 + aPlace.xy;
+  vec2 q[${HOLD}];
+  for (int i = 0; i < ${HOLD}; i++) { vec4 s = dot_(spot(int(aHold[i]))); q[i] = s.xy + s.zw * ahead; }
+  // a dot that was torn away from the others does not take the eye along
+  int m = 0;
+  float least = 1e9;
+  for (int i = 0; i < ${HOLD}; i++) {
+    float all = 0.0;
+    for (int j = 0; j < ${HOLD}; j++) all += distance(q[i], q[j]);
+    if (all < least) { least = all; m = i; }
+  }
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < ${HOLD}; i++) sum += vec3(q[i], 1.0) * (1.0 - smoothstep(${NEAR.toFixed(2)}, ${LOST.toFixed(2)}, distance(q[i], q[m])));
+  vec2 p = sum.xy / sum.z + aPlace.xy;
   vP = (vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0) * (1.25 + 1.5 * uPx / r);
   vLook = vec4(aLook.xyz, fade);
   vCol = aCol;
@@ -140,6 +154,8 @@ export class Eyes {
   private readonly data = new Float32Array(MOST * SIZE);
   private n = 0;
   private readonly pairs = new Map<number, Pair>();
+  /** across a head, see places() */
+  private readonly slice = new Uint8Array(64);
   on = true;
 
   constructor(readonly gl: GL) {
@@ -227,12 +243,21 @@ export class Eyes {
     my /= n;
     const len = Math.hypot(ex - mx, ey - my) || 1;
     const [ux, uy] = [(ex - mx) / len, (ey - my) / len];
-    // how wide the head is there
-    let across = 0;
+    // how wide the head is there: from the middle to both sides as far as the flesh goes without a gap
+    const flesh = this.slice.fill(0);
+    const mid = flesh.length >> 1;
     for (const d of b.dots) {
       const [x, y] = [state[d * 4]! - mx, state[d * 4 + 1]! - my];
-      if (Math.abs(x * ux + y * uy) < 0.25) across = Math.max(across, Math.min(girth * 1.3, Math.abs(y * ux - x * uy)));
+      if (Math.abs(x * ux + y * uy) < 0.25) flesh[Math.max(0, Math.min(flesh.length - 1, mid + Math.floor((y * ux - x * uy) / BIN)))] = 1;
     }
+    let [left, right] = [mid, mid];
+    while (left > 0 && (flesh[left - 1] || flesh[left - 2])) left--;
+    while (right < flesh.length - 1 && (flesh[right + 1] || flesh[right + 2])) right++;
+    const across = Math.min(girth * 1.3, ((right - left + 1) * BIN) / 2);
+    // a head that is thicker on one side has its eyes in the middle of it, not in the middle of the body
+    const shift = Math.max(-girth, Math.min(girth, ((left + right + 1) / 2 - mid) * BIN));
+    mx -= uy * shift;
+    my += ux * shift;
     const r = Math.min(0.42, Math.max(0.1, Math.min(girth * 0.27, across * 0.44)));
     const w = r * 1.18;
     // the left one stays on the left
@@ -240,14 +265,27 @@ export class Eyes {
     return { a: [mx - uy * w * k, my + ux * w * k], b: [mx + uy * w * k, my - ux * w * k], r, long };
   }
 
+  /** Where an eye is without its offset, the same way the card finds it. */
   private middle(p: Pair, s: Snapshot, eye: number): [number, number] {
-    let [x, y] = [0, 0];
-    for (let i = 0; i < HOLD; i++) {
+    const q = Array.from({ length: HOLD }, (_, i) => {
       const d = p.hold[eye * HOLD + i]!;
-      x += s.state[d * 4]!;
-      y += s.state[d * 4 + 1]!;
+      return [s.state[d * 4]!, s.state[d * 4 + 1]!] as const;
+    });
+    const gap = (a: readonly [number, number], b: readonly [number, number]): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    let [m, least] = [q[0]!, 1e9];
+    for (const a of q) {
+      const all = q.reduce((n, b) => n + gap(a, b), 0);
+      if (all < least) [m, least] = [a, all];
     }
-    return [x / HOLD, y / HOLD];
+    let [x, y, n] = [0, 0, 0];
+    for (const a of q) {
+      const t = Math.min(1, Math.max(0, (gap(a, m) - LOST) / (NEAR - LOST)));
+      const k = t * t * (3 - 2 * t);
+      x += a[0] * k;
+      y += a[1] * k;
+      n += k;
+    }
+    return [x / n, y / n];
   }
 
   private hold(p: Pair, b: Body, s: Snapshot, owner: Int32Array): void {
@@ -262,8 +300,11 @@ export class Eyes {
       // a turning body may carry its eyes around, only not out of the flesh
       const free = want.long ? p.r * 2.6 : Math.max(p.r * 1.6, b.r * 0.42);
       if (apart > 0.72 && apart < 1.5 && off < free && p.hold.every((d) => owner[d] === b.id)) return;
-      this.grab(p, b, s, 0, want.a, [ax, ay]);
-      this.grab(p, b, s, 1, want.b, [bx, by]);
+      // both eyes are the same, so they never have to cross: each one goes to the nearer place
+      const far = (at: readonly [number, number], x: number, y: number): number => Math.hypot(at[0] - x, at[1] - y);
+      const swap = far(want.b, ax, ay) + far(want.a, bx, by) < far(want.a, ax, ay) + far(want.b, bx, by);
+      this.grab(p, b, s, 0, swap ? want.b : want.a, [ax + p.off[0], ay + p.off[1]]);
+      this.grab(p, b, s, 1, swap ? want.a : want.b, [bx + p.off[2], by + p.off[3]]);
       return;
     }
     this.grab(p, b, s, 0, want.a, null);
@@ -292,7 +333,7 @@ export class Eyes {
       return;
     }
     const [x, y] = this.middle(p, s, eye);
-    const [ox, oy] = [p.off[eye * 2]! + was[0] - x, p.off[eye * 2 + 1]! + was[1] - y];
+    const [ox, oy] = [was[0] - x, was[1] - y];
     const len = Math.hypot(ox, oy);
     const k = len > 1.2 ? 0 : 1;
     p.off[eye * 2] = ox * k;

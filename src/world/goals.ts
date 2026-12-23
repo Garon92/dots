@@ -29,6 +29,8 @@ export type Goal =
   | { want: 'apart' }
   /** creatures made of all the colours */
   | { want: 'together'; many: number }
+  /** as many of the eight builds as possible, all at once */
+  | { want: 'ark'; many: number }
   /** one colour roams alone, the others hold together */
   | { want: 'loose'; color: number }
   /** two wishes at once */
@@ -64,6 +66,9 @@ export function tallyOf(bodies: readonly Body[], total: readonly number[]): Tall
   return t;
 }
 
+/** Which of the eight builds live in the drop. */
+export const buildsIn = (t: Tally): Set<number> => new Set(t.kinds.flatMap((n, id) => (n ? [id >> 2] : [])));
+
 /** How far it is: 1 = this is it. */
 export function nearness(g: Goal, t: Tally): number {
   const { held } = t;
@@ -78,6 +83,8 @@ export function nearness(g: Goal, t: Tally): number {
       return Math.min(1, (t.cells[g.core * 8 + g.coat] ?? 0) / g.many);
     case 'together':
       return Math.min(1, t.whole / g.many);
+    case 'ark':
+      return Math.min(1, buildsIn(t).size / g.many);
     case 'held':
       return Math.min(1, low / 0.9);
     case 'both':

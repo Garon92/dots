@@ -6,7 +6,7 @@ import { pressed, today, type Kept } from '../save';
 import type { Drop } from '../stage';
 import type { Tool } from '../water';
 import { colorsOf, type Body } from '../world/bodies';
-import type { Crowd } from '../world/drop';
+import { refit, type Crowd } from '../world/drop';
 import { kindOf, type Kind } from '../world/kinds';
 import { encode, packColors, type Slide } from '../world/link';
 import { copy, type Recipe } from '../world/recipe';
@@ -30,6 +30,8 @@ export const LAMPS: readonly { id: LookId; name: string }[] = [
   { id: 'polar', name: 'Polarizace' },
   { id: 'rytina', name: 'Rytina' },
 ];
+/** corners of the drop, the more the squarer */
+const ROUND = 3.6;
 const SPEEDS: readonly (readonly [number, string])[] = [[0.35, 'pomalu'], [1, 'normálně'], [2, 'rychle']];
 
 type Popup = 'tools' | 'lamp' | 'more' | null;
@@ -141,17 +143,24 @@ export class DropPage implements Page {
   /** On the way elsewhere: the drop waits as it is. */
   leave(): void {
     const { stage } = this.o;
-    if (!stage.drops.length) return;
-    const s = stage.shape(0);
-    this.left = { crowd: stage.crowd(0), slide: this.slide, a: s.a, b: s.b };
-    this.watching = false;
+    this.stopWatching();
+    if (stage.drops.length && this.poured) this.remember();
+    this.poured = false;
+  }
+  /** this drop is the one under the lens */
+  private poured = false;
+  private remember(): void {
+    const { stage } = this.o;
+    const { a, b } = stage.shape(0);
+    this.left = { crowd: stage.crowd(0), slide: this.slide, a, b };
   }
 
-  private frame(): { x: number; y: number; w: number; h: number } {
+  /** Part of the screen for the drop, with an open recipe or as if it was closed. */
+  private frame(open = this.recipe.open): { x: number; y: number; w: number; h: number } {
     const { w, h: ht } = this.o.stage;
     const low = ht < 460;
     const bottom = low ? 8 : 70 + inset('b');
-    const side = this.recipe.open ? this.recipe.el.getBoundingClientRect() : null;
+    const side = open ? this.recipe.el.getBoundingClientRect() : null;
     const f = { x: 8, y: 8 + inset('t'), w: w - 16, h: ht - 8 - inset('t') - bottom };
     if (!side) return f;
     // the panel stands on the right or lies at the bottom
@@ -160,29 +169,52 @@ export class DropPage implements Page {
     return f;
   }
 
-  drops(): Drop[] {
-    const { stage } = this.o;
-    const f = this.frame();
-    const { recipe, colors } = this.slide;
+  /** How big a drop belongs to this screen and to this machine. */
+  private size(): { a: number; b: number; round: number } {
+    const f = this.frame(false);
     const area = f.w * f.h * 0.92;
     const least = Math.min(f.w, f.h) < 500 ? 25 : 31;
-    const unit = Math.max(least, Math.sqrt((area * 20.3 * recipe.crowd) / stage.most));
-    const [a, b] = [f.w / unit / 2, f.h / unit / 2];
+    const unit = Math.max(least, Math.sqrt((area * 20.3 * this.slide.recipe.crowd) / this.o.stage.most));
+    return { a: f.w / unit / 2, b: f.h / unit / 2, round: ROUND };
+  }
+  drops(): Drop[] {
+    const { recipe, colors } = this.slide;
+    const size = this.size();
+    if (this.other) this.remember();
+    this.other = false;
     const { left } = this;
     if (left && left.slide === this.slide) {
       this.rush = 0;
-      return [{ recipe, colors, a, b, round: 3.6, crowd: fit(left.crowd, left.a, left.b, a, b) }];
+      return [{ recipe, colors, ...size, crowd: refit(left.crowd, recipe, { ...left, round: ROUND }, size) }];
     }
-    return [{ recipe, colors, a, b, round: 3.6 }];
+    return [{ recipe, colors, ...size }];
+  }
+  /** the screen has changed so much that the drop needs another shape */
+  private other = false;
+  resized(): boolean {
+    const { camera, stage } = this.o;
+    if (!this.poured) return false;
+    camera.frame = this.frame();
+    camera.show();
+    const [was, now] = [stage.shape(0), this.size()];
+    this.other = Math.abs(now.a / was.a - 1) > 0.05 || Math.abs(now.b / was.b - 1) > 0.05;
+    return !this.other;
   }
   arrange(): void {
     const { camera } = this.o;
     if (!this.o.stage.drops.length) return;
+    this.poured = true;
+    const { x, y, zoom } = camera;
+    const { a, b } = this.o.stage.shape(0);
     camera.reset(this.frame());
     if (!this.left) {
       // the lens comes from a little closer
       camera.zoom = 1.35;
       camera.go(0, 0, 1, 2.4);
+    } else if (this.left.a > this.left.b === a > b) {
+      // back to the same place
+      Object.assign(camera, { x, y, zoom });
+      camera.pan(0, 0);
     }
     this.left = null;
   }
@@ -445,7 +477,7 @@ export class DropPage implements Page {
   }
   private seenAt = 0;
   seen(): void {
-    this.seenAt = this.o.stage.clock;
+    this.seenAt = this.o.stage.seenAt;
   }
 
   private follow(dt: number): void {
@@ -568,17 +600,4 @@ export class DropPage implements Page {
 function inset(side: 't' | 'b'): number {
   const root = document.querySelector('.gk');
   return root ? parseFloat(getComputedStyle(root).getPropertyValue(`--safe-${side}`)) || 0 : 0;
-}
-
-/** The same dots in a drop of another shape. When the phone was turned, they turn too. */
-export function fit(c: Crowd, a0: number, b0: number, a: number, b: number): Crowd {
-  const turn = (a0 > b0) !== (a > b);
-  const [p, q] = turn ? [b0, a0] : [a0, b0];
-  const [kx, ky] = [Math.min(1, a / p), Math.min(1, b / q)];
-  const state = c.state.slice();
-  for (let i = 0; i < c.n; i++) {
-    const [x, y, vx, vy] = [state[i * 4]!, state[i * 4 + 1]!, state[i * 4 + 2]!, state[i * 4 + 3]!];
-    state.set(turn ? [-y * kx, x * ky, -vy, vx] : [x * kx, y * ky, vx, vy], i * 4);
-  }
-  return { state, kind: c.kind, n: c.n };
 }
