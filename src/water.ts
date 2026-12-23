@@ -28,10 +28,6 @@ interface Finger {
 export interface WaterEvents {
   /** a short touch without a movement */
   tap(x: number, y: number): void;
-  /** a tool starts or stops to work */
-  work(tool: Tool | null): void;
-  /** somebody has moved the drop or looked closer */
-  look(): void;
 }
 
 /** a finger that has not moved further than this only wants to know who it is */
@@ -51,6 +47,8 @@ export class Water {
   private panning = false;
   /** the last place of a mouse over the water */
   hover: { x: number; y: number } | null = null;
+  /** what the hands are doing, for the ear: `push` 0 … 1, `x` −1 … 1 */
+  readonly hands: { tool: Tool | null; push: number; x: number } = { tool: null, push: 0, x: 0 };
   /** a finger moved by keys, points */
   ghost: { x: number; y: number; down: boolean; vx: number; vy: number } | null = null;
 
@@ -87,7 +85,6 @@ export class Water {
       if (this.pinch) return this.squeeze();
       if (this.panning) {
         this.camera?.pan(dx, dy);
-        this.on.look();
       }
     });
     const up = (e: PointerEvent): void => {
@@ -110,7 +107,6 @@ export class Water {
         // a pinch on a touchpad comes as a wheel with ctrl
         if (e.ctrlKey || Math.abs(e.deltaY) >= Math.abs(e.deltaX) * 0.6) this.camera.zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.012 : e.deltaMode ? 0.06 : 0.0022)), e.clientX, e.clientY);
         else this.camera.pan(-e.deltaX, 0);
-        this.on.look();
       },
       { passive: false },
     );
@@ -134,7 +130,6 @@ export class Water {
     camera.pan(x - pinch.x, y - pinch.y);
     camera.zoomAt(d / Math.max(20, pinch.d), x, y);
     this.pinch = { d, x, y };
-    this.on.look();
   }
 
   /** Somebody only touches the water, from the keyboard. */
@@ -149,14 +144,7 @@ export class Water {
     this.pinched = this.panning = false;
     this.ghost = null;
     this.stage.touches = [];
-    this.working(null);
-  }
-
-  private busy: Tool | null = null;
-  private working(t: Tool | null): void {
-    if (t === this.busy) return;
-    this.busy = t;
-    this.on.work(t);
+    this.hands.tool = null;
   }
 
   private lot = 0;
@@ -190,7 +178,12 @@ export class Water {
       }
     }
     stage.touches = touches;
-    this.working(list.length ? tool : null);
+    const { hands } = this;
+    const f0 = list[0];
+    hands.tool = f0 ? tool : null;
+    const fast = Math.max(0, ...list.map((f) => Math.hypot(f.vx, f.vy))) / (1.5 * Math.min(stage.w, stage.h));
+    hands.push += (Math.min(1, fast) - hands.push) * (1 - Math.exp(-dt * 14));
+    if (f0) hands.x = (f0.x / stage.w) * 2 - 1;
     const at = list[0] ?? this.hover ?? g;
     stage.attention = at && this.enabled && stage.drops.length ? (([x, y]) => ({ x, y }))(stage.toPlane(0, at.x, at.y)) : null;
   }

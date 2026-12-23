@@ -11,6 +11,8 @@ import { bead, colorNames, knob, replay, type ColorName } from './parts';
 export interface RecipeHooks {
   changed(r: Recipe): void;
   recolor(colors: readonly string[]): void;
+  /** the dice chose all the likes */
+  thrown(): void;
   close(): void;
 }
 
@@ -443,6 +445,7 @@ export class RecipePanel {
     this.hold();
     this.r!.matrix = randomMatrix(this.r!.species, dice(newSeed()));
     this.commit();
+    this.on.thrown();
   }
   private repaint(): void {
     this.hold();

@@ -34,6 +34,10 @@ export class PuzzlePage implements Page {
   private held = 0;
   private solved = false;
   private then = 0;
+  /** 0 … 1, how much of the goal is there; the band follows it */
+  get close(): number {
+    return this.solved ? 1 : Math.min(1, this.near) * 0.6 + Math.min(1, this.held / HOLD) * 0.4;
+  }
 
   private readonly title = h('b');
   private readonly number = h('small');
@@ -66,7 +70,7 @@ export class PuzzlePage implements Page {
     this.el = h(
       'section',
       { class: 'page puzzle', 'aria-label': 'Hlavolam' },
-      h('div', { class: 'top' }, knob('back', 'Zpět na všechny hlavolamy', () => void o.ui.back(), { sound: 'back' }), h('h1', { class: 'top__title' }, this.title, this.number), h('span', { class: 'grow' }), this.reset, knob('shake', 'Zamíchat', () => this.shake(), { sound: 'none' }), this.hint),
+      h('div', { class: 'top' }, knob('back', 'Zpět na všechny hlavolamy', () => void o.ui.back(), { sound: 'out' }), h('h1', { class: 'top__title' }, this.title, this.number), h('span', { class: 'grow' }), this.reset, knob('shake', 'Zamíchat', () => this.shake(), { sound: 'none' }), this.hint),
       this.halo,
       this.panel,
     );

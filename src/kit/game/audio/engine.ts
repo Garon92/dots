@@ -386,6 +386,16 @@ export class AudioEngine {
     };
   }
 
+  /**
+   * Notes that answer the player (a fanfare, a bell for a star) go with the music. When the music is turned off, they
+   * join the effects: who plays without a band still wants to hear that something was won.
+   */
+  answerBus(bus: BusName): BusName {
+    if (bus !== 'music' || this.offline) return bus;
+    const s = getSettings();
+    return s.music && s.musicVolume > 0 ? 'music' : 'sfx';
+  }
+
   /** Fire a sound effect. */
   play(id: string, o: PlayOptions = {}): void {
     const ctx = this.ctx;
@@ -400,6 +410,7 @@ export class AudioEngine {
       if (this.active > 72) return;
     }
     const at = ctx.currentTime + (o.delay ?? 0) + 0.002;
+    const bus = this.buses[this.answerBus(o.bus ?? 'sfx')];
     const pan = ctx.createStereoPanner?.();
     const out = ctx.createGain();
     out.gain.value = 1;
@@ -413,11 +424,11 @@ export class AudioEngine {
     }
     if (pan) {
       pan.pan.value = Math.max(-1, Math.min(1, o.pan ?? 0));
-      out.connect(pan).connect(this.buses[o.bus ?? 'sfx']);
-    } else out.connect(this.buses[o.bus ?? 'sfx']);
+      out.connect(pan).connect(bus);
+    } else out.connect(bus);
     if (o.send) {
       const g = ctx.createGain();
-      g.gain.value = o.send * this.buses[o.bus ?? 'sfx'].gain.value;
+      g.gain.value = o.send * bus.gain.value;
       out.connect(g).connect(this.send);
     }
     const rate = (o.rate ?? 1) * (1 + (Math.random() * 2 - 1) * (o.vary ?? 0));
@@ -518,8 +529,8 @@ export class AudioEngine {
     return midi;
   }
 
-  /** A mixer channel for the music player. */
-  channel(gain: number, pan: number, send: number): { input: GainNode; free(): void } {
+  /** A mixer channel for the music player, or for a phrase on top of it. */
+  channel(gain: number, pan: number, send: number, bus: BusName = 'music'): { input: GainNode; free(): void } {
     const ctx = this.ctx!;
     const input = ctx.createGain();
     input.gain.value = gain;
@@ -531,10 +542,11 @@ export class AudioEngine {
       p.pan.value = pan;
       input.connect(p);
     }
-    out.connect(this.buses!.music);
+    out.connect(this.buses![bus]);
     // the reverb follows the music volume, so muting the music mutes its room too
     const follow = ctx.createGain();
-    out.connect(wet).connect(follow).connect(this.musicSend());
+    if (bus !== 'music') follow.gain.value = this.buses![bus].gain.value;
+    out.connect(wet).connect(follow).connect(bus === 'music' ? this.musicSend() : this.send);
     return {
       input,
       free: () => {

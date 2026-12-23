@@ -63,6 +63,10 @@ export interface Plane {
   h: number;
 }
 
+/** Colours that can be seen on it, the most common one first. */
+export const colorsOf = (b: Pick<Body, 'counts' | 'n'>): number[] =>
+  b.counts.map((n, i) => ({ n, i })).filter((c) => c.n > b.n * 0.12).sort((p, q) => q.n - p.n).map((c) => c.i);
+
 interface Raw extends Omit<Body, 'id' | 'age' | 'merged' | 'split'> {
   label: number;
 }

@@ -1,10 +1,11 @@
 /** One drop on the whole screen: looking, poking, catching. */
+import type { Tune } from '../audio/sound';
 import { h } from '../kit/dom';
 import type { LookId } from '../render/looks';
 import { pressed, today, type Kept } from '../save';
 import type { Drop } from '../stage';
 import type { Tool } from '../water';
-import type { Body } from '../world/bodies';
+import { colorsOf, type Body } from '../world/bodies';
 import type { Crowd } from '../world/drop';
 import { kindOf, type Kind } from '../world/kinds';
 import { encode, packColors, type Slide } from '../world/link';
@@ -39,6 +40,8 @@ export class DropPage implements Page {
   slide: Slide = { name: '', recipe: worldOf('mikrobi')!.recipe, colors: worldOf('mikrobi')!.colors };
   world: World | null = null;
   mine: Kept | null = null;
+  /** the drop as it came: the music is made of it */
+  tune: Tune | null = null;
   /** where Zpět leads */
   from: PageId = 'krabicky';
   /** the drop as it was left, so it can be returned to */
@@ -78,11 +81,11 @@ export class DropPage implements Page {
     this.lampKnob = h('button', { type: 'button', class: 'tool', 'aria-label': 'Světlo', title: 'Světlo', onclick: () => this.popup('lamp') }, sign('lamp')) as HTMLButtonElement;
     this.recipeKnob = h('button', { type: 'button', class: 'tool tool--word', 'data-sound': 'open', onclick: () => this.toggleRecipe() }, sign('recipe'), h('span', null, 'Recept')) as HTMLButtonElement;
     this.bar = h('div', { class: 'bar' }, this.holder, h('div', { class: 'bar__tools', role: 'radiogroup', 'aria-label': 'Nástroje' }, ...TOOL_ORDER.map(tool)), h('i', { class: 'bar__line' }), this.pause, this.lampKnob, this.recipeKnob);
-    this.recipe = new RecipePanel(o, { changed: (r) => this.stir(r), recolor: (c) => this.recolor(c), close: () => this.toggleRecipe(false) });
+    this.recipe = new RecipePanel(o, { changed: (r) => this.stir(r), recolor: (c) => this.recolor(c), thrown: () => this.retune(), close: () => this.toggleRecipe(false) });
     this.el = h(
       'section',
       { class: 'page drop', 'aria-label': 'Kapka', 'data-nav': 'off' },
-      h('div', { class: 'top' }, knob('back', 'Zpět', () => void o.ui.back(), { sound: 'back' }), this.tag, h('span', { class: 'grow' }), this.atlas, this.more),
+      h('div', { class: 'top' }, knob('back', 'Zpět', () => void o.ui.back(), { sound: 'out' }), this.tag, h('span', { class: 'grow' }), this.atlas, this.more),
       this.who,
       this.card,
       this.caption,
@@ -100,6 +103,7 @@ export class DropPage implements Page {
     this.mine = 'mine' in what ? what.mine : null;
     if ('world' in what) this.slide = { name: what.world.name, recipe: copy(what.world.recipe), colors: what.world.colors };
     else if ('slide' in what) this.slide = { ...what.slide, recipe: copy(what.slide.recipe) };
+    this.tune = { recipe: copy(this.slide.recipe), world: this.world?.id };
     this.left = null;
     this.rush = 0.4;
     this.tagSay.textContent = this.world?.say ?? '';
@@ -343,6 +347,11 @@ export class DropPage implements Page {
     this.o.stage.become(0, r);
     this.paintBeads();
   }
+  /** The dice made something entirely else out of it. */
+  private retune(): void {
+    this.tune = { recipe: copy(this.slide.recipe) };
+    this.o.retune();
+  }
   private recolor(colors: readonly string[]): void {
     this.slide = { ...this.slide, colors };
     this.o.stage.paint(0, colors);
@@ -404,7 +413,7 @@ export class DropPage implements Page {
     const kind = kindOf(b);
     const [sx] = stage.toScreen(0, b.x, b.y);
     if (!save.has(kind.id)) return this.catch(b, kind, true);
-    this.o.sound('poke', { x: (sx / stage.w) * 2 - 1, n: b.n });
+    this.o.sound('poke', { x: (sx / stage.w) * 2 - 1, n: b.n, k: kind.id >> 2, who: colorsOf(b) });
     this.guest = b.id;
     this.lost = 0;
     this.who.replaceChildren(
@@ -477,7 +486,7 @@ export class DropPage implements Page {
       this.card.classList.remove('is-gone');
       replay(this.card, 'is-new');
       this.slip = fresh ? 5 : 2.6;
-      if (fresh) this.o.sound('kind', { n });
+      if (fresh) this.o.sound('kind', { n, k: kind.id >> 2 });
     });
     if (fresh && n === 1) setTimeout(() => ui.toast({ text: 'První z dvaatřiceti', sub: 'Ťukni na každého, koho ještě neznáš', ms: 4200 }), 5200);
     else if (fresh && n === 32) setTimeout(() => ui.toast({ text: 'Atlas je plný!', sub: 'Všech 32 druhů. To se povedlo málokomu.', ms: 6000 }), 5200);

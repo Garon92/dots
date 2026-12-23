@@ -1,4 +1,5 @@
 /** The flow of the microscope: which page lies over which drops and what gets written down. */
+import { Sound, type Detail, type Voice } from './audio/sound';
 import { Camera } from './camera';
 import { Keys } from './keys';
 import { recordActivity } from './kit/activity';
@@ -17,6 +18,8 @@ import { PlatePage } from './ui/plate';
 import { PuzzlePage } from './ui/puzzle';
 import { TitlePage } from './ui/title';
 import { Water } from './water';
+import { colorsOf } from './world/bodies';
+import { kindOf } from './world/kinds';
 import { fromHash, type Slide } from './world/link';
 import { PUZZLES } from './world/puzzles';
 import { BOXES, worldOf } from './world/worlds';
@@ -38,6 +41,7 @@ export class App implements Bench {
   readonly plate: PlatePage;
   private readonly keys: Keys;
   readonly puzzle: PuzzlePage;
+  readonly ear = new Sound(() => this.somebody());
 
   constructor(private readonly root: HTMLElement) {
     const canvas = root.querySelector('canvas')!;
@@ -47,8 +51,6 @@ export class App implements Bench {
     this.camera = new Camera(this.stage);
     this.water = new Water(canvas, this.stage, {
       tap: (x, y) => this.stage.drops.length && this.page?.tap?.(x, y, this.stage.bodyAt(...this.stage.toPlane(0, x, y))),
-      work: () => {},
-      look: () => {},
     });
     const { ui } = this;
     this.title = new TitlePage(ui, this.stage, { look: () => ui.go('krabicky'), breed: () => ui.go('slechteni'), puzzles: () => ui.go('hlavolamy'), atlas: () => ui.go('atlas'), settings: () => this.settings() });
@@ -83,6 +85,7 @@ export class App implements Bench {
     const boot = this.root.querySelector('.boot');
     boot?.classList.add('is-gone');
     setTimeout(() => boot?.remove(), 700);
+    this.ear.load();
     this.lamps();
   }
 
@@ -114,9 +117,19 @@ export class App implements Bench {
   go(page: PageId, params?: unknown): void {
     this.ui.go(page, params);
   }
-  sound(name: string, o: { x?: number; k?: number; n?: number } = {}): void {
-    void name;
-    void o;
+  sound(name: string, o?: Detail): void {
+    this.ear.say(name, o);
+  }
+  retune(): void {
+    const { ui, drop } = this;
+    this.ear.scene({ page: ui.current ?? 'titul', drop: drop.tune, covered: ui.covered });
+  }
+  /** One of those who can be seen and have been here for a while. */
+  private somebody(): Voice | null {
+    const { stage } = this;
+    const near = stage.bodies.map((b) => ({ b, at: stage.drops.length ? stage.toScreen(0, b.x, b.y) : [0, 0] as const })).filter(({ b, at: [x, y] }) => b.n >= 10 && b.age > 1 && x > 0 && y > 0 && x < stage.w && y < stage.h);
+    const one = near[Math.floor(Math.random() * near.length)];
+    return one ? { x: (one.at[0] / stage.w) * 2 - 1, n: one.b.n, k: kindOf(one.b).id >> 2, who: colorsOf(one.b) } : null;
   }
   relay(): void {
     this.lay(true);
@@ -156,6 +169,8 @@ export class App implements Bench {
     this.water.tick(dt, performance.now());
     this.camera.tick(dt);
     this.page?.tick?.(dt);
+    const { page, camera, drop, puzzle, stage, water } = this;
+    this.ear.tick(dt, { ...water.hands, speed: stage.speed, near: page === drop ? Math.min(1, Math.max(0, (camera.zoom - 1.2) / 2.6)) : 0, close: page === puzzle ? puzzle.close : 0, watching: drop.watching });
   }
 
   /** Puts what belongs to the page under the lens. */
@@ -252,6 +267,7 @@ export class App implements Bench {
     ui.onChange(() => {
       this.stage.held = ui.covered;
       this.written();
+      this.retune();
     });
     addEventListener('pagehide', () => this.written());
   }

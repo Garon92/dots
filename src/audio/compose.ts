@@ -176,7 +176,8 @@ export function compose(id: string, s: Score, likes?: Likes): Piece {
     });
   };
 
-  const intro = bars(b, 4, meter);
+  // a few seconds of chords, then somebody has to start singing
+  const intro = bars(b, (2 * meter * 60) / s.bpm < 3.7 ? 4 : 2, meter);
   const head = bars(a, 4, meter);
   const mid = [...a.filter((c) => c.t < 8 * meter - 1e-6)];
   const midEnd = mid[mid.length - 1]!.t + mid[mid.length - 1]!.d;
@@ -194,5 +195,5 @@ export function compose(id: string, s: Score, likes?: Likes): Piece {
   }
   const used = new Set(Object.values(sections).flatMap((x) => x.parts.map((p) => p.ch)));
   const channels = Object.fromEntries(Object.entries(band.channels).filter(([ch]) => used.has(ch)));
-  return { id, band: s.band, bpm: s.bpm, gain: 1, channels, sections, form, loop: 1 };
+  return { id, band: s.band, bpm: s.bpm, gain: 1.5, channels, sections, form, loop: 1 };
 }

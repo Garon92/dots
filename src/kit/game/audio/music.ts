@@ -145,7 +145,7 @@ export class MusicPlayer {
     }
     const tones = this.now()?.chord?.tones ?? [0, 4, 7];
     const up = tones.map((t) => 72 + ((((t - 72) % 12) + 12) % 12)).sort((a, b) => a - b);
-    const ch = this.engine.channel(o.vel ?? 0.9, 0, o.send ?? 0.3);
+    const ch = this.engine.channel(o.vel ?? 0.9, 0, o.send ?? 0.3, this.engine.answerBus('music'));
     const step = (o.step ?? 0.25) * beat;
     notes.forEach((n, i) => {
       const midi = typeof n === 'string' ? midiOf(n) : up[((n % up.length) + up.length) % up.length]! + 12 * Math.floor(n / up.length);
