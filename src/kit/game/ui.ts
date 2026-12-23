@@ -14,6 +14,7 @@
 import { h } from '../dom';
 import { goToMenu, menuLinkAvailable, setLeaveGuard, isStandalone } from '../nav';
 import { getSettings, prefersReducedMotion, setSettings, subscribeSettings } from '../settings';
+import { nearest } from './nearest';
 
 /**
  * Scrolls the boxes around an element until it is seen. Unlike scrollIntoView it never touches the game's root, which
@@ -424,14 +425,15 @@ export class GameUi {
 
   // ---------------------------------------------------------------- input
 
+  private by(k: 'pointer' | 'keys'): void {
+    if (this.input === k && this.root.dataset.input === k) return;
+    this.input = k;
+    this.root.dataset.input = k;
+  }
+
   private listen(): void {
-    const kind = (k: 'pointer' | 'keys') => {
-      if (this.input === k && this.root.dataset.input === k) return;
-      this.input = k;
-      this.root.dataset.input = k;
-    };
     const touched = (e: PointerEvent) => {
-      kind('pointer');
+      this.by('pointer');
       this.root.toggleAttribute('data-touch', e.pointerType !== 'mouse');
     };
     window.addEventListener('pointerdown', touched, { capture: true, passive: true });
@@ -463,7 +465,7 @@ export class GameUi {
     window.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       // keys that drive the game count too: whoever plays on a keyboard gets the next sheet with a button in focus
-      if (!(e.target as Element).matches('input:not([type="range"], [type="checkbox"], [type="radio"])')) kind('keys');
+      if (!(e.target as Element).matches('input:not([type="range"], [type="checkbox"], [type="radio"])')) this.by('keys');
       if (e.key === 'Escape') {
         if (this.back()) e.preventDefault();
         return;
@@ -512,8 +514,9 @@ export class GameUi {
     (layer.querySelector<HTMLElement>('[data-focus]:not([disabled])') ?? this.candidates(layer)[0] ?? layer).focus({ preventScroll: true });
   }
 
-  /** Move focus to the nearest control in a direction. Public for gamepads. */
+  /** Move focus to the nearest control in a direction. Public for gamepads, which count as keys. */
   move(dir: readonly [number, number]): boolean {
+    this.by('keys');
     const layer = this.layer();
     if (!layer) return false;
     const list = this.candidates(layer);
@@ -526,24 +529,7 @@ export class GameUi {
       this.sound('move');
       return true;
     }
-    const a = cur.getBoundingClientRect();
-    let best: HTMLElement | null = null;
-    let cost = Infinity;
-    for (const el of list) {
-      if (el === cur) continue;
-      const b = el.getBoundingClientRect();
-      const dx = b.left + b.width / 2 - (a.left + a.width / 2);
-      const dy = b.top + b.height / 2 - (a.top + a.height / 2);
-      const along = dx * dir[0] + dy * dir[1];
-      if (along < 4) continue;
-      // gap across the direction, zero when the two overlap on that axis
-      const across = dir[0] ? Math.max(0, Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom)) : Math.max(0, Math.max(a.left, b.left) - Math.min(a.right, b.right));
-      const c = along + across * 3 + Math.abs(dir[0] ? dy : dx) * 0.3;
-      if (c < cost) {
-        cost = c;
-        best = el;
-      }
-    }
+    const best = list[nearest(cur.getBoundingClientRect(), list.map((el) => el.getBoundingClientRect()), dir)];
     if (!best) return false;
     best.focus({ preventScroll: true });
     reveal(best);
@@ -553,6 +539,7 @@ export class GameUi {
 
   /** Press the focused control (gamepad A). */
   press(): void {
+    this.by('keys');
     const el = document.activeElement;
     if (el instanceof HTMLElement && this.layer()?.contains(el) && el !== this.layer()) el.click();
     else this.move([0, 1]);

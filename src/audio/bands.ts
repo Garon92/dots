@@ -1,4 +1,4 @@
-/** Who plays: one band for every box of slides. Loudness of each player was measured alone, see lab/hudba. */
+/** Who plays: one band for every box of slides. The loudness of every player was measured alone. */
 import type { ChannelDef } from '../kit/game/audio/score.ts';
 
 export type BandId = 'louze' | 'rybnik' | 'drez' | 'more' | 'puda' | 'odjinud';

@@ -109,7 +109,7 @@ export class BoxesPage implements Page {
     const answer = await s.closed;
     if (answer === 'no') return;
     if (answer === 'drop') {
-      if (!(await ui.confirm({ title: `Vyhodit ${k.name}?`, text: 'Vrátit se to nedá.', yes: 'Vyhodit', danger: true }))) return;
+      if (!(await ui.confirm({ title: 'Vyhodit sklíčko?', text: `${k.name} se už nedá vrátit.`, yes: 'Vyhodit', danger: true }))) return;
       save.update('mine', (v) => v.filter((x) => x.id !== k.id));
     } else save.update('mine', (v) => v.map((x) => (x.id === k.id ? { ...x, name: input.value.trim().slice(0, 32) || x.name } : x)));
     this.fill();

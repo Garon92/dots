@@ -383,7 +383,7 @@ export class Stage {
   }
   /** Another lamp: for a moment there is dark in between. */
   set light(id: LookId) {
-    if (id === this.lens.look) return;
+    if (id === (this.next ?? this.lens.look)) return;
     if (!this.raf) {
       this.lens.look = id;
       return;

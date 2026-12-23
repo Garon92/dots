@@ -58,7 +58,7 @@ const kind = (many: number, build?: number, nature?: number): Goal => ({ want: '
 const ROWS: readonly Row[] = [
   // two colours
   ['samotarky', 'Samotářky', 'Červené plavou každá sama. Ať se taky mají ke komu přitulit.', 'Nikdo už není sám', [RED, BLUE], '000+', '....', { want: 'held' }, 1, '+00+ 0000'],
-  ['vajicka', 'Vajíčka', 'Aspoň 6 vajíček: uvnitř červená, kolem ní modrá.', 'Vajíčka jsou na světě', [RED, BLUE], '+0--', '....', { want: 'cell', core: 0, coat: 1, many: 6 }, 1, ''],
+  ['vajicka', 'Vajíčka', 'Aspoň 6 vajíček: uvnitř červená, kolem ní modrá.', 'Vajíčka jsou na světě', [RED, BLUE], '+0--', '....', { want: 'cell', core: 0, coat: 1, many: 6 }, 1, '+0+-'],
   ['zvlast', 'Každá zvlášť', 'Slepily se k sobě. Ať je každá barva jenom se svými.', 'A je klid', [GREEN, ORANGE], '+00+', '....', { want: 'apart' }, 1, '+0-+ +-0+'],
   ['lina', 'Líná kapka', 'Nikomu se nechce. Rozhýbej to, ať tu skáče aspoň 10 blech.', 'Hop, hop, hop', [YELLOW, PINK], '000-', '....', kind(10, 0, 1), 1, '0-0- 00--'],
   ['housenky', 'Housenky', 'Ať tu leze aspoň 5 pruhovaných housenek.', 'Lezou jedna přes druhou', [GREEN, YELLOW], '+-0+', '....', kind(5, 3), 2, '--0- 0-0-'],
@@ -70,7 +70,7 @@ const ROWS: readonly Row[] = [
   ['vrtule', 'Vrtule', 'Ať se tu točí aspoň 2 vrtule. To jsou housenky, které se motají dokola.', 'Připravit ke startu', [ORANGE, WHITE, TEAL], '---00+00-', 'x.x..x..x', kind(2, 3, 2), 2, '-----+00-'],
   ['papinaky', 'Papiňáky', 'Aspoň 4 buňky, ve kterých to vře.', 'Hlavně nezvedat pokličku', [YELLOW, RED, WHITE], '0-+--0000', 'xxx.x..x.', kind(4, 2, 3), 2, '0-++-000+'],
   ['vylet', 'Na výletě', 'Žlutá ať se toulá sama po celé kapce. Ostatní zůstanou doma, pěkně pohromadě.', 'Žlutá posílá pozdrav', [VIOLET, GREEN, YELLOW], '--00-0000', '..x..xxxx', { want: 'loose', color: 2 }, 2, '+-00+0000 -+00+0000'],
-  ['strasidla', 'Strašidla', 'Aspoň 2 strašidla. Nemají pořádný tvar a potichu plavou kapkou.', 'Bú', [WHITE, TEAL, VIOLET], '-+-0--00-', '..x..xxx.', kind(2, 5, 1), 2, ''],
+  ['strasidla', 'Strašidlo', 'Přivolej strašidlo. Nemá pořádný tvar a potichu plave kapkou.', 'Bú', [WHITE, TEAL, VIOLET], '-00000--0', 'x.x..x..x', kind(1, 5, 1), 2, '-00-+0--0 -00-00+-0'],
   ['rychliky', 'Rychlíky', 'Aspoň 3 rychlíky. Pruhovaný vlak, který někam opravdu jede.', 'Příští zastávka: kraj kapky', [RED, WHITE, BLUE], '00---+00-', '..x.xx..x', kind(3, 3, 1), 2, '-----+00-'],
   ['nudle', 'Polívka', 'Uvař nudlovou polívku. Osm dlouhých nudlí bude stačit.', 'Nudle jsou měkké', [YELLOW, ORANGE, RED], '000----00', '..xx..xx.', kind(8, 4), 2, '0-0-0--00'],
   ['krouzky', 'Dva kroužky', 'Ať jsou tu najednou aspoň 2 kroužky s dírou uprostřed.', 'Trefa', [PINK, TEAL, WHITE], '--0---++0', 'xx..x.x..', kind(2, 6), 2, '--0--+++- --0--0++-'],
@@ -80,8 +80,8 @@ const ROWS: readonly Row[] = [
   ['zloutky', 'Dvojí žloutky', 'Vajíčka v modré skořápce: aspoň 3 s červeným žloutkem a 3 se žlutým.', 'Slepice kroutí hlavou', [RED, BLUE, YELLOW], '-00000-0-', '..x..x.x.', { want: 'both', a: { want: 'cell', core: 0, coat: 1, many: 3 }, b: { want: 'cell', core: 2, coat: 1, many: 3 } }, 3, '+000-0-0+'],
   ['pulci', 'Pulci', 'Aspoň 3 pulci: kulatí a plavou si, kam chtějí.', 'Jednou z nich budou žáby', [GREEN, YELLOW, BLUE], '+-----0+-', 'x.x..x...', kind(3, 1, 1), 2, '+-----+-- +---+-++- +--+--0--'],
   ['vetrniky', 'Větrníky', 'Osmnáct větrníků. Jsou to ty drobné, co se točí na místě.', 'Fouká, a pořádně', [PINK, YELLOW, TEAL], '-00--+-0-', 'x...x.x..', kind(18, 0, 2), 2, '--0----0- --0--0-0- -0---0-0-'],
-  ['palacinka', 'Palačinka', 'Palačinka je beztvará placka, která se sama otáčí. Stačí jedna.', 'Ani se nepřipálila', [YELLOW, ORANGE, WHITE], '-0-+--00-', '.xx.....x', kind(1, 5, 2), 2, ''],
-  ['ponorky', 'Ponorky', 'Aspoň 2 ponorky: posádka uvnitř, plášť kolem a plnou parou vpřed.', 'Periskop nahoru', [ORANGE, TEAL, BLUE], '-+-00--+0', 'x.......x', kind(2, 2, 1), 2, ''],
+  ['palacinka', 'Palačinka', 'Palačinka je beztvará placka, která se sama otáčí. Stačí jedna.', 'Ani se nepřipálila', [YELLOW, ORANGE, WHITE], '-00000---', 'x.x...x.x', kind(1, 5, 2), 2, '-000+0-0-'],
+  ['ponorky', 'Ponorky', 'Aspoň 2 ponorky: posádka uvnitř, plášť kolem a plnou parou vpřed.', 'Periskop nahoru', [ORANGE, TEAL, BLUE], '--0+-0+0+', '..xx..x.x', kind(2, 2, 1), 2, '+00+-0+0+ -+0++0+0+ ++0+-0+0+'],
   // everything can be turned
   ['cirkus', 'Bleší cirkus', 'Cirkus potřebuje aspoň 35 skákajících blech.', 'Představení začíná', [VIOLET, YELLOW, RED], '000---00-', '.........', kind(35, 0, 1), 2, '000------'],
   ['smes', 'Od každé něco', 'Ať je tu aspoň 14 tvorů a každý má v sobě všechny tři barvy.', 'Spravedlivě rozděleno', [RED, GREEN, WHITE], '00---000-', '.........', { want: 'together', many: 14 }, 2, '-----000- -0----00- -0---0-0-'],

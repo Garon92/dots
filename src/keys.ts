@@ -2,7 +2,7 @@
 import type { Camera } from './camera';
 import type { GameUi } from './kit/game/ui';
 import type { Stage } from './stage';
-import { DropPage, LAMPS, TOOL_ORDER } from './ui/drop';
+import { DropPage, TOOL_ORDER } from './ui/drop';
 import type { Page } from './ui/page';
 import type { Water } from './water';
 
@@ -69,7 +69,7 @@ export class Keys {
     if (n) return once(() => (this.o.sound('tool'), drop.pick(TOOL_ORDER[Number(n[1]) - 1]!)));
     if (code === 'KeyP') return once(() => drop.hold());
     if (code === 'KeyR') return once(() => drop.toggleRecipe());
-    if (code === 'KeyL') return once(() => this.lamp());
+    if (code === 'KeyL') return once(() => drop.nextLamp());
     if (code === 'KeyZ') return once(() => drop.shake());
     if (code === 'KeyK') return once(() => drop.startWatching());
     if (code === 'KeyC') return once(() => drop.nextColor());
@@ -86,14 +86,6 @@ export class Keys {
       this.held.add(code);
       this.show();
     } else if ((code === 'Space' || code === 'Enter') && !this.elsewhere) once(() => (this.show(), this.press()));
-  }
-
-  private lamp(): void {
-    const { drop } = this;
-    if (!drop) return;
-    const i = LAMPS.findIndex((l) => l.id === this.o.stage.light);
-    this.o.sound('lamp');
-    drop.shine(LAMPS[(i + 1) % LAMPS.length]!.id);
   }
 
   // ---------------------------------------------------------------- the ring over the water
@@ -137,6 +129,8 @@ export class Keys {
       if (this.shown) this.hide();
       return;
     }
+    // the keys walk through the recipe now
+    if (drop.recipe.open && this.shown) this.hide();
     let [wx, wy] = this.pad.stick;
     for (const k of this.held) if (WAYS[k]) [wx, wy] = [wx + WAYS[k][0], wy + WAYS[k][1]];
     const long = Math.hypot(wx, wy);
@@ -191,7 +185,7 @@ export class Keys {
       if (hit(0)) this.press();
       if (!b[0] && pad.press) this.lift();
       pad.press = !!b[0];
-      if (hit(2)) this.lamp();
+      if (hit(2)) drop.nextLamp();
       if (hit(3)) drop.toggleRecipe();
       if (hit(4) || hit(5)) {
         this.o.sound('tool');

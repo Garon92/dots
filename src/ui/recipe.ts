@@ -63,7 +63,7 @@ export class RecipePanel {
   private readonly art = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   private rays: SVGLineElement[] = [];
   private beads: HTMLButtonElement[] = [];
-  private readonly heart = h('button', { type: 'button', class: 'dial__heart', 'data-sound': 'none' });
+  private readonly heart = h('button', { type: 'button', class: 'dial__heart', 'data-sound': 'none', 'data-focus': true });
   private readonly flag = h('span', { class: 'dial__flag', 'aria-hidden': 'true' });
   private readonly say = h('p', { class: 'recipe__say' });
   private readonly tube = h('div', { class: 'tube', role: 'group', 'aria-label': 'Kolik je které barvy' });
@@ -306,6 +306,8 @@ export class RecipePanel {
       e.stopPropagation();
       this.feel(i, round2(clamp(this.r!.matrix[this.sel * this.r!.species + i]! + by, -1, 1)));
       this.commit();
+      // the beads are new ones
+      this.beads[i]!.focus({ preventScroll: true });
     }
   }
 

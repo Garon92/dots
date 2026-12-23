@@ -2,7 +2,7 @@
 import type { Tune } from '../audio/sound';
 import { h } from '../kit/dom';
 import type { LookId } from '../render/looks';
-import { pressed, today, type Kept } from '../save';
+import { pressed, slideOf, today, type Kept } from '../save';
 import type { Drop } from '../stage';
 import type { Tool } from '../water';
 import { colorsOf, type Body } from '../world/bodies';
@@ -104,7 +104,10 @@ export class DropPage implements Page {
     this.world = 'world' in what ? what.world : null;
     this.mine = 'mine' in what ? what.mine : null;
     if ('world' in what) this.slide = { name: what.world.name, recipe: copy(what.world.recipe), colors: what.world.colors };
-    else if ('slide' in what) this.slide = { ...what.slide, recipe: copy(what.slide.recipe) };
+    else {
+      const s = 'mine' in what ? slideOf(what.mine)! : what.slide;
+      this.slide = { ...s, recipe: copy(s.recipe) };
+    }
     this.tune = { recipe: copy(this.slide.recipe), world: this.world?.id };
     this.left = null;
     this.rush = 0.4;
@@ -310,6 +313,13 @@ export class DropPage implements Page {
     }
   }
 
+  /** The next light, also when the last one is still on its way. */
+  nextLamp(): void {
+    const i = LAMPS.findIndex((l) => l.id === this.o.save.data.light);
+    this.o.sound('lamp');
+    this.shine(LAMPS[(i + 1) % LAMPS.length]!.id);
+  }
+
   private items(): Node[] {
     const item = (s: SignId, text: string, run: () => void): HTMLElement => h('button', { type: 'button', class: 'menu__item', onclick: () => (this.popup(null), run()) }, sign(s), h('span', null, text));
     const { stage } = this.o;
@@ -359,6 +369,8 @@ export class DropPage implements Page {
     this.popup(null);
     this.recipeKnob.classList.toggle('is-open', on);
     this.el.classList.toggle('has-recipe', on);
+    // the drop needs the room now
+    if (on) this.tag.classList.remove('is-open');
     if (this.o.stage.drops.length && this.o.ui.current === 'kapka') this.moving = 0.4;
   }
   /** seconds of the drop sliding aside */

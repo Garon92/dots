@@ -178,7 +178,9 @@ export class Save {
 
   keep(s: Slide): Kept | null {
     if (this.data.mine.length >= MINE_MAX) return null;
-    const k: Kept = { id: `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`, name: s.name.slice(0, NAME_MAX), code: encode(s.recipe), crowd: s.recipe.crowd, colors: packColors(s.colors.slice(0, 8)), day: today() };
+    let at = Date.now();
+    while (this.data.mine.some((o) => o.id === at.toString(36))) at++;
+    const k: Kept = { id: at.toString(36), name: s.name.slice(0, NAME_MAX), code: encode(s.recipe), crowd: s.recipe.crowd, colors: packColors(s.colors.slice(0, 8)), day: today() };
     this.update('mine', (v) => void v.unshift(k));
     return k;
   }

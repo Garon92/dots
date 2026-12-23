@@ -217,7 +217,8 @@ export class PuzzlePage implements Page {
     const { w, h: ht } = this.o.stage;
     const p = this.panel.getBoundingClientRect();
     const top = this.el.querySelector('.top')!.getBoundingClientRect().bottom + 6;
-    if (p.width < w * 0.72) return { x: 10, y: ht < 460 ? 8 : top, w: p.left - 22, h: ht - (ht < 460 ? 8 : top) - 12 };
+    // the cards stand next to the drop, or lie under it
+    if (p.left > w * 0.4) return { x: 10, y: ht < 460 ? 8 : top, w: p.left - 22, h: ht - (ht < 460 ? 8 : top) - 12 };
     return { x: 8, y: top, w: w - 16, h: p.top - top - 8 };
   }
   private get wide(): number {

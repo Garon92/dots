@@ -52,7 +52,7 @@ export class BreedPage implements Page {
       'section',
       { class: 'page boxes breed', 'aria-label': 'Šlechtění' },
       h('div', { class: 'top' }, knob('back', 'Zpět', () => void o.ui.back(), { sound: 'back' }), h('h1', { class: 'top__title' }, 'Šlechtění', this.count), h('span', { class: 'grow' }), this.undo, knob('dice', 'Úplně nové kapky', () => this.fresh(), { sound: 'dice' })),
-      h('div', { class: 'breed__bar' }, h('p', null, 'Ťukni na tu, která se ti líbí. Dvě zkřížíš přetažením.'), h('div', { class: 'choice', role: 'radiogroup', 'aria-label': 'Jak moc se potomci liší' }, ...this.how)),
+      h('div', { class: 'breed__bar' }, h('p', null, 'Ťukni na tu nejhezčí. Dvě zkřížíš přetažením.'), h('div', { class: 'choice', role: 'radiogroup', 'aria-label': 'Jak moc se potomci liší' }, ...this.how)),
       h('div', { class: 'tray' }, ...this.wells.map((w) => w.el)),
     );
     this.setWild(false);
