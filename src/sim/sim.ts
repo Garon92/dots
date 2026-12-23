@@ -169,6 +169,7 @@ uniform int uSpecies;
 uniform int uTick;
 uniform float uGoalPower;
 uniform float uSway;
+uniform float uSince;
 uniform float uNoise;
 uniform float uStiff;
 uniform float uFlow;
@@ -252,10 +253,27 @@ void main() {
     } else if (r < a.z * 0.7 && hash(vec2(at) + uTime) < 0.12) paint = b.w + 1.0;
   }
 
-  // letters
+  // letters, and creatures pinned into the atlas
   if (uGoalPower > 0.0) {
     vec4 goal = texelFetch(uGoal, at, 0);
-    vec2 d = goal.xy + uSway * vec2(sin(goal.y * 1.1 + uClock * 1.3 + goal.x * 0.35), 1.3 * sin(goal.x * 0.8 - uClock * 1.7)) - p;
+    vec2 to = goal.xy;
+    float how = abs(goal.w);
+    if (how > 0.0) {
+      vec2 mid = dish(k.g, 16).xy, q = to - mid;
+      if (how < 50.0) {
+        // goes round the middle
+        float a = uSince * goal.w, l = length(q);
+        q = mat2(cos(a), sin(a), -sin(a), cos(a)) * q * (1.0 + 0.045 * sin(atan(q.y, q.x) * 4.0 - uSince * 5.0) * smoothstep(0.0, 1.0, l));
+      } else if (goal.w < 0.0) q *= 1.0 + (how - 100.0) * sin(uSince * 1.5 + float(k.g) * 2.4);
+      else {
+        // boils
+        float t = atan(q.y, q.x), h = hash(vec2(at)), h2 = hash(vec2(at.yx) + 3.0);
+        q *= 1.0 + 0.10 * sin(3.0 * t + uSince * 3.7) + 0.07 * sin(5.0 * t - uSince * 5.3);
+        q += (how - 100.0) * vec2(sin(uSince * (7.0 + 6.0 * h) + 40.0 * h2), cos(uSince * (7.0 + 6.0 * h2) + 40.0 * h));
+      }
+      to = mid + q;
+    } else to += uSway * vec2(sin(goal.y * 1.1 + uClock * 1.3 + goal.x * 0.35), 1.3 * sin(goal.x * 0.8 - uClock * 1.7));
+    vec2 d = to - p;
     float r = length(d);
     f += d / max(r, 0.05) * min(r * 9.0, 7.0) * goal.z * uGoalPower;
   }
@@ -294,6 +312,7 @@ export class Sim {
   private species = 2;
   private goal: Tex | null = null;
   goalPower = 0;
+  private goalAt = 0;
   /** how much the goals rock, reaches */
   sway = 0.11;
   noise = 0;
@@ -437,13 +456,17 @@ export class Sim {
     o.set([d.x, d.y, d.a, d.b, d.kick, d.friction, d.dt, d.beta, d.round, Math.min(0.3, d.a * 0.2), d.species, d.thick], at + 64);
   }
 
-  /** Where every dot would like to be: x, y, how much. Used for letters. */
+  /**
+   * Where every dot would like to be: x, y, how much, and how that place moves: 0 sways like the letters on the cover,
+   * under 50 goes round the middle of the drop (radians a second), −100 − x breathes, 100 + x boils.
+   */
   setGoals(data: Float32Array | null): void {
     if (!data) {
       this.goalPower = 0;
       return;
     }
     this.goal ??= texture(this.gl, 'rgba32f', WIDTH, this.rows);
+    this.goalAt = this.steps;
     const full = new Float32Array(this.cap * 4);
     full.set(data.subarray(0, full.length));
     this.goal.put(0, 0, WIDTH, this.rows, full);
@@ -487,7 +510,7 @@ export class Sim {
     this.pMove.use({
       ...u, uPush: this.push.tex, uPull: this.pull.tex, uCrowd: this.crowd.tex, uCrowdMap: c, uCrowdSize: crowdSize, ...(this.goal ? { uGoal: this.goal } : {}),
       uPushMap: a, uPullMap: b, uPushSize: pushSize, uPullSize: pullSize, uTiles: tiles, uSpecies: this.species,
-      uTick: this.steps % 3 === 0 ? 1 : 0, uGoalPower: this.goal ? this.goalPower : 0, uSway: this.sway, uNoise: this.noise, uStiff: this.stiff, uFlow: this.flow, uClock: this.steps / 60, uTime: (this.steps * 0.618) % 61, uTouches: n, uTouch: t1, uTouch2: t2,
+      uTick: this.steps % 3 === 0 ? 1 : 0, uGoalPower: this.goal ? this.goalPower : 0, uSway: this.sway, uNoise: this.noise, uStiff: this.stiff, uFlow: this.flow, uClock: this.steps / 60, uSince: (this.steps - this.goalAt) / 60, uTime: (this.steps * 0.618) % 61, uTouches: n, uTouch: t1, uTouch2: t2,
     });
     full(gl);
     this.cur = 1 - this.cur;

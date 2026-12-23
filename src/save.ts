@@ -5,7 +5,7 @@ import type { Snapshot } from './sim/sim';
 import type { Body } from './world/bodies';
 import type { Crowd } from './world/drop';
 import { decode, encode, fromBase64, NAME_MAX, packColors, toBase64, unpackColors, type Slide } from './world/link';
-import { fixRecipe } from './world/recipe';
+import { fixRecipe, round2 } from './world/recipe';
 import { PALETTES } from './world/worlds';
 
 /** A creature in the atlas: its dots exactly as they were, and the likes they live by. */
@@ -15,6 +15,8 @@ export interface Specimen {
   n: number;
   /** the furthest dot, reaches */
   far: number;
+  /** how it moved: reaches a second to the right and up, turns in radians a second */
+  move?: readonly [number, number, number];
   code: string;
   colors: string;
   /** name of the drop it was caught in */
@@ -39,19 +41,19 @@ export interface SaveData {
   solved: Record<string, number>;
   light: LookId;
   eyes: boolean;
+  /** the last six drops that were bred */
+  brood: { code: string; colors: string }[];
   /** hints that were shown */
   seen: string[];
   /** what the machine can take, see stage.ts */
   level: number;
-  /** creatures met, generations bred */
-  stats: { photos: number; bred: number };
 }
-const defaults = (): SaveData => ({ atlas: {}, mine: [], been: [], solved: {}, light: 'temne', eyes: true, seen: [], level: 0, stats: { photos: 0, bred: 0 } });
+const defaults = (): SaveData => ({ atlas: {}, mine: [], been: [], solved: {}, light: 'temne', eyes: true, brood: [], seen: [], level: 0 });
 
 /** as many slides fit into the own box */
 export const MINE_MAX = 36;
 /** the biggest creature that fits into the atlas */
-const DOTS_MAX = 1100;
+const DOTS_MAX = 1400;
 
 export const today = (d = new Date()): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -60,8 +62,8 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 // ---------------------------------------------------------------- creatures as text
 
 /** Dots of a body → text. Places are kept in 1/2047 of the furthest one. */
-export function pressed(b: Body, s: Snapshot): Pick<Specimen, 'dots' | 'n' | 'far'> {
-  // of a giant only an even sample is kept
+export function pressed(b: Body, s: Snapshot): Pick<Specimen, 'dots' | 'n' | 'far' | 'move'> {
+  // of a giant only an even sample is kept, and it is made smaller, so that its skin does not get thin
   const step = Math.max(1, b.dots.length / DOTS_MAX);
   const n = Math.min(b.dots.length, Math.floor(b.dots.length / step));
   const far = Math.max(0.1, b.far) * 1.001;
@@ -72,7 +74,7 @@ export function pressed(b: Body, s: Snapshot): Pick<Specimen, 'dots' | 'n' | 'fa
     const word = q(s.state[d * 4]! - b.x) | (q(s.state[d * 4 + 1]! - b.y) << 10) | (s.kind[d * 4]! << 20);
     bytes.set([word & 255, (word >> 8) & 255, (word >> 16) & 255], i * 3);
   }
-  return { dots: toBase64(bytes), n, far: Math.round(far * 1000) / 1000 };
+  return { dots: toBase64(bytes), n, far: Math.round((far / Math.sqrt(step)) * 1000) / 1000, move: [round2(b.vx), round2(b.vy), round2(b.spin)] };
 }
 export function revived(o: Pick<Specimen, 'dots' | 'far'>): Crowd {
   const bytes = fromBase64(o.dots) ?? new Uint8Array(0);
@@ -112,7 +114,7 @@ export function mend(raw: Partial<Record<keyof SaveData, unknown>>): SaveData {
   if (LOOK_IDS.includes(raw.light as LookId)) d.light = raw.light as LookId;
   if (typeof raw.eyes === 'boolean') d.eyes = raw.eyes;
   if (Number.isInteger(raw.level)) d.level = raw.level as number;
-  if (isObj(raw.stats)) for (const k of ['photos', 'bred'] as const) d.stats[k] = Math.max(0, Number(raw.stats[k]) || 0);
+  if (Array.isArray(raw.brood)) d.brood = raw.brood.filter((v): v is SaveData['brood'][number] => isObj(v) && typeof v.code === 'string' && !!decode(v.code) && typeof v.colors === 'string').slice(0, 6);
   return d;
 }
 

@@ -33,7 +33,7 @@ export class BoxesPage implements Page {
     this.tabs = [...BOXES.map((b) => b.name), 'Moje'].map((name, i) => h('button', { type: 'button', class: 'tab', role: 'tab', 'data-sound': 'page', onclick: () => this.pick(i) }, name) as HTMLButtonElement);
     this.strip = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Krabičky' }, ...this.tabs);
     this.el = h('section', { class: 'page boxes', 'aria-label': 'Krabičky se sklíčky' }, h('div', { class: 'top boxes__top' }, knob('back', 'Zpět', () => void o.ui.back(), { sound: 'back' }), this.strip), this.from, this.tray, this.pager);
-    this.el.addEventListener('pointermove', (e) => this.watch(e.clientX, e.clientY));
+    this.el.addEventListener('pointermove', (e) => o.stage.gaze(e.clientX, e.clientY));
     this.el.addEventListener('pointerleave', () => (o.stage.attention = null));
   }
 
@@ -150,17 +150,6 @@ export class BoxesPage implements Page {
       const at = { x: r.left + r.width / 2, y: r.top + r.height / 2, scale: Math.min(r.width / s.a, r.height / s.b) / 2, fade: 1 };
       if (i === dive.i) stage.view(i, { x: at.x + (stage.w / 2 - at.x) * k, y: at.y + (stage.h / 2 - at.y) * k, scale: at.scale * (1 + k * 1.5), fade: 1 });
       else stage.view(i, { ...at, fade: 1 - k });
-    });
-  }
-
-  /** Everybody looks at the mouse. */
-  private watch(x: number, y: number): void {
-    const { stage } = this.o;
-    stage.attention = null;
-    stage.drops.forEach((_, i) => {
-      const [px, py] = stage.toPlane(i, x, y);
-      const s = stage.shape(i);
-      if (Math.abs(px - s.x) < s.a && Math.abs(py - s.y) < s.b) stage.attention = { x: px, y: py };
     });
   }
 }

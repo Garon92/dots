@@ -19,7 +19,7 @@ void main() {
   float soft = 1.0 + uBlur / uPx;
   float lit = dot(-n, normalize(vec2(-0.55, 0.83)));
   // the shadow the drop throws, longer on the dark side
-  float dark = exp(gap / (9.0 + 9.0 * max(0.0, -lit))) * (0.2 + 0.24 * max(0.0, -lit)) * step(gap, 0.0);
+  float dark = exp(gap / (9.0 + 9.0 * max(0.0, -lit))) * (0.2 + 0.24 * max(0.0, -lit)) * around(gap);
   vec2 q = (p - box.xy) / max(box.z, box.w);
   vec3 water = mix(vec3(0.8, 0.83, 0.76), vec3(0.95, 0.955, 0.9), exp(-dot(q, q) * 1.1));
   water *= 0.975 + 0.045 * fbm(p * 0.3 + uTime * 0.015);

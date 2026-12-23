@@ -21,7 +21,7 @@ export interface Drop {
   total?: number;
   /** dots that are ready, in places relative to the middle of the drop */
   crowd?: Crowd;
-  /** where each of them would like to be: x, y from the middle, how much, nothing */
+  /** where each of them would like to be: x, y from the middle, how much, and how that place moves (see Sim.setGoals) */
   goals?: Float32Array;
 }
 /** Where a drop is seen: the middle in CSS points and one reach in them. */
@@ -176,7 +176,7 @@ export class Stage {
       kind.set(c.kind.subarray(0, n * 4), at * 4);
       if (d.goals) {
         goals ??= new Float32Array(CAP * 4);
-        for (let j = 0; j < Math.min(n, d.goals.length / 4); j++) goals.set([d.goals[j * 4]! + s.x, d.goals[j * 4 + 1]! + s.y, d.goals[j * 4 + 2]!, 0], (at + j) * 4);
+        for (let j = 0; j < Math.min(n, d.goals.length / 4); j++) goals.set([d.goals[j * 4]! + s.x, d.goals[j * 4 + 1]! + s.y, d.goals[j * 4 + 2]!, d.goals[j * 4 + 3]!], (at + j) * 4);
       }
       at += n;
     });
@@ -244,31 +244,67 @@ export class Stage {
     return { state: out.state.slice(0, out.n * 4), kind: out.kind.slice(0, out.n * 4), n: out.n };
   }
 
-  /** Another number of colours or other shares: as few dots as possible change, nobody moves. */
-  mix(dish: number, recipe: Recipe): void {
+  /** The same drop by another recipe. Whoever is there stays; only as few dots as possible change their colour, come or go. */
+  become(dish: number, recipe: Recipe): void {
+    const old = this.drops[dish]?.recipe;
+    if (!old) return;
+    if (old.species !== recipe.species || old.crowd !== recipe.crowd || old.weights.some((w, i) => w !== recipe.weights[i])) this.mix(dish, recipe, recipe.crowd !== old.crowd);
+    this.change(dish, recipe);
+  }
+  private mix(dish: number, recipe: Recipe, recount: boolean): void {
     const { sim } = this;
-    const { state, kind, n } = sim.now();
+    const now = sim.now();
     const mine: number[] = [];
-    for (let i = 0; i < n; i++) if (kind[i * 4]! < 8 && kind[i * 4 + 1] === dish) mine.push(i);
-    const want = countsOf(recipe.weights, mine.length);
+    const empty: number[] = [];
+    for (let i = 0; i < Math.min(now.n, this.used); i++) {
+      if (now.kind[i * 4]! > 7) empty.push(i);
+      else if (now.kind[i * 4 + 1] === dish) mine.push(i);
+    }
+    const others = this.used - empty.length - mine.length;
+    const s = this.shapes[dish]!;
+    const total = recount ? Math.max(40, Math.min(this.room - others, Math.round(crowdOf(recipe, areaOf(s))))) : mine.length;
+    const more = Math.max(0, total - mine.length - empty.length);
+    const rows = Math.min(CAP, Math.ceil((this.used + more) / WIDTH) * WIDTH);
+    const state = new Float32Array(rows * 4);
+    const kind = new Uint8Array(rows * 4).fill(255);
+    state.set(now.state.subarray(0, Math.min(now.n, rows) * 4));
+    kind.set(now.kind.subarray(0, Math.min(now.n, rows) * 4));
+    const want = countsOf(recipe.weights, total);
     const have = new Array<number>(8).fill(0);
     for (const i of mine) have[kind[i * 4]!]!++;
     const short = want.map((w, c) => w - have[c]!);
     // who has too many gives some away, evenly from everywhere
     const step = 7919 % Math.max(1, mine.length) || 1;
-    for (let k = 0, at = 0; k < mine.length; k++, at = (at + step) % mine.length) {
+    for (let n = 0, at = 0; n < mine.length; n++, at = (at + step) % mine.length) {
       const i = mine[at]!;
       const c = kind[i * 4]!;
-      const spare = c >= recipe.species || (short[c] ?? 0) < 0;
-      if (!spare) continue;
+      if (c < recipe.species && short[c]! >= 0) continue;
       const to = short.findIndex((v) => v > 0);
-      if (to < 0) break;
       if (c < short.length) short[c]!++;
-      short[to]!--;
-      kind.set([to, dish, kind[i * 4 + 2]!, 0], i * 4);
+      if (to < 0) kind.fill(255, i * 4, i * 4 + 4);
+      else {
+        short[to]!--;
+        kind[i * 4] = to;
+      }
     }
-    sim.write(0, state.subarray(0, n * 4), kind.subarray(0, n * 4));
-    this.change(dish, recipe);
+    // and the rest rains in
+    for (let c = 0; c < short.length; c++) {
+      while (short[c]! > 0) {
+        const i = empty.pop() ?? this.used++;
+        if (i >= rows) break;
+        short[c]!--;
+        let [x, y] = [0, 0];
+        do [x, y] = [s.x + (Math.random() * 2 - 1) * s.a, s.y + (Math.random() * 2 - 1) * s.b];
+        while (!inside(s, x, y, 0.97));
+        state.set([x, y, 0, 0], i * 4);
+        kind.set([c, dish, Math.random() * 256, 0], i * 4);
+        this.filled.set(i, this.time);
+      }
+    }
+    this.used = Math.min(this.used, rows);
+    this.free = [];
+    sim.count = rows;
+    sim.write(0, state, kind);
   }
 
   /** Other colours for a drop. */
@@ -526,6 +562,19 @@ export class Stage {
     this.glare = prefersReducedMotion() ? 0.3 : 0.85;
   }
   private glare = 0;
+
+  /** Everybody in the drop under this point of the screen looks there. Says which drop it is. */
+  gaze(x: number, y: number): number {
+    this.attention = null;
+    for (let i = 0; i < this.drops.length; i++) {
+      if (!(this.views[i]!.fade > 0.5)) continue;
+      const [px, py] = this.toPlane(i, x, y);
+      if (!inside(this.shapes[i]!, px, py)) continue;
+      this.attention = { x: px, y: py };
+      return i;
+    }
+    return -1;
+  }
 
   /** The dot nearest to a place, and whose it is. */
   bodyAt(x: number, y: number, reach = 0.45): Body | null {

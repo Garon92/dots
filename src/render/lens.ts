@@ -298,6 +298,12 @@ vec4 smoothly(vec2 uv) {
   vec2 pa = (i - 0.5 + w1 / a) / size + 0.0, pb = (i + 1.5 + w3 / b) / size;
   return (texture(uJelly, vec2(pa.x, pa.y)) * a.x + texture(uJelly, vec2(pb.x, pa.y)) * b.x) * a.y + (texture(uJelly, vec2(pa.x, pb.y)) * a.x + texture(uJelly, vec2(pb.x, pb.y)) * b.x) * b.y;
 }
+/** Light around a drop: only outside, and gone before the picture of the drop ends. */
+float around(float gap) {
+  vec4 view = dish(vDish, 22), box = dish(vDish, 16);
+  float m = 22.0 + 0.11 * min(box.z, box.w) * view.z / uPx;
+  return step(gap, 0.0) * smoothstep(-m, -0.15 * m, gap);
+}
 struct Body { float d; vec2 n; vec3 col; float deep; };
 /** d = points of the canvas inside of the skin, n = direction to the middle */
 Body body(vec2 p) {

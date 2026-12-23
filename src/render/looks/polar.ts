@@ -30,7 +30,7 @@ void main() {
   // strain in the edge of the drop
   water += order(0.25 + gap / 30.0) * exp(-gap / 9.0) * cross_ * 0.22;
   water += vec3(0.75, 0.7, 0.95) * exp(-pow((gap - 1.3) / (1.0 * soft), 2.0)) / soft * (0.18 + 0.5 * cross_);
-  vec3 outside = vec3(0.1, 0.06, 0.2) * exp(gap / 18.0) * 0.1 * step(gap, 0.0);
+  vec3 outside = vec3(0.1, 0.06, 0.2) * exp(gap / 18.0) * 0.1 * around(gap);
   Body b = body(vAt);
   float d = b.d / uPx;
   float jelly = dish(vDish, 23).y;

@@ -11,12 +11,13 @@ import { encode, packColors, type Slide } from '../world/link';
 import { copy, type Recipe } from '../world/recipe';
 import { newSeed } from '../world/rng';
 import { worldOf, type World } from '../world/worlds';
-import type { Bench } from './bench';
+import type { Bench, PageId } from './bench';
 import type { Opened } from './boxes';
 import type { SignId } from './icons';
 import type { Page } from './page';
 import { bead, colorName, glass, knob, num, replay, sign } from './parts';
 import { RecipePanel } from './recipe';
+import { savePicture, sendLink } from './share';
 import { talk } from './talk';
 
 const TOOL_NAMES: Record<Tool, string> = { hand: 'Ruka', pull: 'Magnet', swirl: 'Vír', drop: 'Kapátko', suck: 'Savka', paint: 'Štětec' };
@@ -39,7 +40,7 @@ export class DropPage implements Page {
   world: World | null = null;
   mine: Kept | null = null;
   /** where Zpět leads */
-  from: 'krabicky' | 'slechteni' | 'titul' = 'krabicky';
+  from: PageId = 'krabicky';
   /** the drop as it was left, so it can be returned to */
   private left: { crowd: Crowd; slide: Slide; a: number; b: number } | null = null;
 
@@ -77,7 +78,7 @@ export class DropPage implements Page {
     this.lampKnob = h('button', { type: 'button', class: 'tool', 'aria-label': 'Světlo', title: 'Světlo', onclick: () => this.popup('lamp') }, sign('lamp')) as HTMLButtonElement;
     this.recipeKnob = h('button', { type: 'button', class: 'tool tool--word', 'data-sound': 'open', onclick: () => this.toggleRecipe() }, sign('recipe'), h('span', null, 'Recept')) as HTMLButtonElement;
     this.bar = h('div', { class: 'bar' }, this.holder, h('div', { class: 'bar__tools', role: 'radiogroup', 'aria-label': 'Nástroje' }, ...TOOL_ORDER.map(tool)), h('i', { class: 'bar__line' }), this.pause, this.lampKnob, this.recipeKnob);
-    this.recipe = new RecipePanel(o, { changed: (r, how) => this.stir(r, how), close: () => this.toggleRecipe(false) });
+    this.recipe = new RecipePanel(o, { changed: (r) => this.stir(r), recolor: (c) => this.recolor(c), close: () => this.toggleRecipe(false) });
     this.el = h(
       'section',
       { class: 'page drop', 'aria-label': 'Kapka', 'data-nav': 'off' },
@@ -123,6 +124,14 @@ export class DropPage implements Page {
     this.popup(null);
     this.paused();
     this.el.classList.remove('is-watching');
+  }
+
+  /** Esc and the Back gesture: what is open closes first. */
+  back(): void {
+    if (this.watching) this.stopWatching();
+    else if (this.popped) this.popup(null);
+    else if (this.recipe.open) this.toggleRecipe(false);
+    else this.o.go(this.from);
   }
 
   /** On the way elsewhere: the drop waits as it is. */
@@ -259,9 +268,10 @@ export class DropPage implements Page {
     return [
       item('shake', 'Zamíchat', () => this.shake()),
       item('eye', 'Kochat se', () => this.startWatching()),
+      item('breed', 'Šlechtit z ní další', () => this.o.go('slechteni', { ...this.slide, recipe: copy(this.slide.recipe) })),
       item('keep', this.mine ? 'Uložit změny' : 'Uložit sklíčko', () => void this.keep()),
-      item('link', 'Poslat odkaz', () => void this.o.go('kapka', 'odkaz')),
-      item('camera', 'Uložit obrázek', () => void this.o.go('kapka', 'obrazek')),
+      item('link', 'Poslat odkaz', () => void sendLink(this.o, this.slide)),
+      item('camera', 'Uložit obrázek', () => savePicture(this.o, this.slide.name)),
       h('div', { class: 'menu__speed', role: 'radiogroup', 'aria-label': 'Rychlost' }, ...SPEEDS.map(([v, name]) => h('button', { type: 'button', role: 'radio', class: this.pace === v ? 'is-on' : '', 'aria-checked': this.pace === v, onclick: () => {
         this.pace = v;
         stage.speed = v;
@@ -311,23 +321,12 @@ export class DropPage implements Page {
   }
 
   /** The recipe was changed under living creatures. */
-  private stir(r: Recipe, how: 'likes' | 'mix' | 'pour'): void {
-    const { stage } = this.o;
+  private stir(r: Recipe): void {
     this.slide.recipe = r;
-    if (!stage.drops.length) return;
-    if (how === 'likes') stage.change(0, r);
-    else if (how === 'mix') stage.mix(0, r);
-    else {
-      this.left = null;
-      this.rush = 0.4;
-      void stage.refocus(() => {
-        stage.fill(this.drops(), 0.4);
-        this.o.camera.reset(this.frame());
-      }, true);
-    }
+    this.o.stage.become(0, r);
     this.paintBeads();
   }
-  recolor(colors: readonly string[]): void {
+  private recolor(colors: readonly string[]): void {
     this.slide = { ...this.slide, colors };
     this.o.stage.paint(0, colors);
     this.paintBeads();
@@ -369,10 +368,18 @@ export class DropPage implements Page {
     this.tag.classList.remove('is-open');
     if (!body) {
       this.dismiss();
+      this.ripple(x, y);
       this.o.sound('splash', { x: (x / this.o.stage.w) * 2 - 1 });
       return;
     }
     this.meet(body);
+  }
+
+  /** Nobody was there, only water. */
+  private ripple(x: number, y: number): void {
+    const el = h('i', { class: 'ripple', style: `left:${x}px;top:${y}px` });
+    this.el.append(el);
+    setTimeout(() => el.remove(), 900);
   }
 
   private meet(b: Body): void {
@@ -438,7 +445,6 @@ export class DropPage implements Page {
     const { save, stage, ui } = this.o;
     const { recipe, colors, name } = this.slide;
     save.update('atlas', (v) => void (v[kind.id] = { ...pressed(b, stage.last), code: encode(recipe), colors: packColors(colors.slice(0, recipe.species)), from: name, day: today() }));
-    save.update('stats', (v) => void v.photos++);
     stage.flash();
     this.o.sound('photo');
     this.dismiss();

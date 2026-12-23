@@ -19,7 +19,7 @@ void main() {
   float cover = clamp(gap * uPx + 0.5, 0.0, 1.0);
   float soft = 1.0 + uBlur / uPx;
   // light around the drop
-  vec3 outside = (vec3(0.05, 0.16, 0.19) * exp(gap / 14.0) * 0.22 + vec3(0.02, 0.07, 0.09) * exp(gap / 70.0) * 0.12) * step(gap, 0.0);
+  vec3 outside = (vec3(0.05, 0.16, 0.19) * exp(gap / 14.0) * 0.22 + vec3(0.02, 0.07, 0.09) * exp(gap / 70.0) * 0.12) * around(gap);
   float lit = dot(-n, normalize(vec2(-0.55, 0.83)));
   // water
   vec2 q = (p - box.xy) / max(box.z, box.w);

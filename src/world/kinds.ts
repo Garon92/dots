@@ -37,26 +37,52 @@ export interface Kind {
   /** build × 4 + nature */
   id: number;
   name: string;
-  /** "Vyfotil jsi …" */
+  /** "Chytni si …" */
   whom: string;
+  /** what the naturalist wrote next to the picture */
+  note: string;
   build: Build;
   nature: Nature;
   latin: string;
 }
-const NAMES: readonly (readonly [string, string])[] = [
-  ['Zrnko', 'zrnko'], ['Blecha', 'blechu'], ['Větrník', 'větrník'], ['Jiskra', 'jiskru'],
-  ['Knedlík', 'knedlík'], ['Pulec', 'pulce'], ['Káča', 'káču'], ['Třasořitka', 'třasořitku'],
-  ['Vajíčko', 'vajíčko'], ['Ponorka', 'ponorku'], ['Planeta', 'planetu'], ['Papiňák', 'papiňák'],
-  ['Housenka', 'housenku'], ['Rychlík', 'rychlík'], ['Vrtule', 'vrtuli'], ['Harmonika', 'harmoniku'],
-  ['Žížala', 'žížalu'], ['Úhoř', 'úhoře'], ['Laso', 'laso'], ['Vzteklá nudle', 'vzteklou nudli'],
-  ['Kaluž', 'kaluž'], ['Strašidlo', 'strašidlo'], ['Palačinka', 'palačinku'], ['Kaše', 'kaši'],
-  ['Kobliha', 'koblihu'], ['Plavací kruh', 'plavací kruh'], ['Kolotoč', 'kolotoč'], ['Ohnivý kruh', 'ohnivý kruh'],
-  ['Ostrov', 'ostrov'], ['Velryba', 'velrybu'], ['Galaxie', 'galaxii'], ['Sopka', 'sopku'],
+const NAMES: readonly (readonly [string, string, string])[] = [
+  ['Zrnko', 'zrnko', 'Pár teček, které se potkaly a zůstaly. Víc od života nechtějí.'],
+  ['Blecha', 'blechu', 'Malá, rychlá a nikdy doma. Chytit ji chce cvik.'],
+  ['Větrník', 'větrník', 'Točí se i bez větru. Nikdo mu to neřekl.'],
+  ['Jiskra', 'jiskru', 'Chvíli svítí, chvíli se rozpadá. Dlouho na jednom místě nevydrží.'],
+  ['Knedlík', 'knedlík', 'Kulatý, měkký a stejný, ať se díváš odkudkoli. Omáčka chybí.'],
+  ['Pulec', 'pulce', 'Kulička, která dostala nápad. Kam plave, se dozví, až tam bude.'],
+  ['Káča', 'káču', 'Roztočila se sama a neumí přestat.'],
+  ['Třasořitka', 'třasořitku', 'Třese se, i když jí není zima. Nejspíš povaha.'],
+  ['Vajíčko', 'vajíčko', 'Uvnitř má jinou barvu než venku. Co se z něj vylíhne, se zatím neví.'],
+  ['Ponorka', 'ponorku', 'Posádka sedí uprostřed a plášť ji veze.'],
+  ['Planeta', 'planetu', 'Má jádro, kůru a den dlouhý asi vteřinu.'],
+  ['Papiňák', 'papiňák', 'Uvnitř to vře a poklička drží jen tak tak.'],
+  ['Housenka', 'housenku', 'Pruhovaná od hlavy k ocasu. Který konec je hlava, poznáš podle očí.'],
+  ['Rychlík', 'rychlík', 'Vagony drží pohromadě, strojvedoucí neznámý.'],
+  ['Vrtule', 'vrtuli', 'Housenka, která si spletla směr a už u toho zůstala.'],
+  ['Harmonika', 'harmoniku', 'Natahuje se a smršťuje, jen nehraje.'],
+  ['Žížala', 'žížalu', 'Dlouhá a jednobarevná. Čeká na déšť, i když bydlí ve vodě.'],
+  ['Úhoř', 'úhoře', 'Proklouzne skoro všude. Fotit se nerad nechá.'],
+  ['Laso', 'laso', 'Točí se dokola a chytá, co jde kolem. Většinou nic.'],
+  ['Vzteklá nudle', 'vzteklou nudli', 'Kroutí se vzteky. Důvod nikdy neřekla.'],
+  ['Kaluž', 'kaluž', 'Nemá tvar a nemrzí ji to.'],
+  ['Strašidlo', 'strašidlo', 'Plave pomalu a potichu. Bú.'],
+  ['Palačinka', 'palačinku', 'Obrací se sama, pánev nepotřebuje.'],
+  ['Kaše', 'kaši', 'Bublá, kypí a utíká z hrnce.'],
+  ['Kobliha', 'koblihu', 'Díra uprostřed je schválně. Marmeláda se nenašla.'],
+  ['Plavací kruh', 'plavací kruh', 'Plave sám a nikoho neveze.'],
+  ['Kolotoč', 'kolotoč', 'Nejvzácnější ze všech. Sám se roztočí jen málokdy.'],
+  ['Ohnivý kruh', 'ohnivý kruh', 'Proskočit jím se nedoporučuje.'],
+  ['Ostrov', 'ostrov', 'Stovky teček na jednom místě. Palmy zatím žádné.'],
+  ['Velryba', 'velrybu', 'Největší plavec v kapce. Ostatní uhýbají.'],
+  ['Galaxie', 'galaxii', 'Stovky teček krouží kolem středu. Jako ta nad námi, jen o dost menší.'],
+  ['Sopka', 'sopku', 'Obr, kterého něco rozčílilo. Radši se dívej z dálky.'],
 ];
-export const KINDS: readonly Kind[] = NAMES.map(([name, whom], id) => {
+export const KINDS: readonly Kind[] = NAMES.map(([name, whom, note], id) => {
   const build = BUILDS[id >> 2]!;
   const nature = NATURES[id & 3]!;
-  return { id, name, whom, build, nature, latin: `${build.latin} ${nature.latin}` };
+  return { id, name, whom, note, build, nature, latin: `${build.latin} ${nature.latin}` };
 });
 
 const GIANT = 560;
