@@ -9,5 +9,10 @@ export default defineConfig({
   build: { target: 'es2022', sourcemap: false },
   worker: { format: 'es' },
   plugins: [VitePWA(g92Pwa('dots', { themeColor: '#050b10', backgroundColor: '#050b10', maxFileSizeMB: 3 })), g92NotFoundPage('dots')],
-  test: { environment: 'node', include: ['tests/**/*.test.ts'] },
+  test: {
+    environment: 'node',
+    include: ['tests/**/*.test.ts'],
+    // the build server is much slower than a computer on a desk
+    testTimeout: 60_000,
+  },
 });
