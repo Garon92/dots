@@ -3,7 +3,8 @@
  * Key: `g92:settings`. Importing this module applies theme/motion to <html>.
  *
  *   import { settings } from './kit';
- *   settings.get().sound            // boolean — sound effects + music
+ *   settings.get().sound            // boolean — everything that makes a sound (the mute button)
+ *   settings.get().volume           // 0..1 — sound effects; games with music add music + musicVolume
  *   settings.get().voice            // boolean — automatic speech ("Předčítání"); tapped "listen" buttons always speak
  *   settings.set({ theme: 'dark' })
  *   const off = settings.subscribe((s) => …)   // also fires on changes from other tabs
@@ -17,6 +18,10 @@ export interface G92Settings {
   sound: boolean;
   /** 0..1 */
   volume: number;
+  /** background music in games (mute with `sound` silences it too) */
+  music: boolean;
+  /** 0..1 */
+  musicVolume: number;
   theme: ThemeSetting;
   reducedMotion: MotionSetting;
   /** family default name — apps read getPlayerName(appId), which honours a per-app override */
@@ -30,6 +35,8 @@ export const SETTINGS_KEY = 'g92:settings';
 export const DEFAULT_SETTINGS: Readonly<G92Settings> = Object.freeze({
   sound: true,
   volume: 0.7,
+  music: true,
+  musicVolume: 0.6,
   theme: 'auto',
   reducedMotion: 'auto',
   playerName: '',
@@ -43,10 +50,12 @@ let current: Readonly<G92Settings> = load();
 function sanitize(raw: unknown): G92Settings {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof G92Settings, unknown>>;
   const d = DEFAULT_SETTINGS;
-  const vol = typeof r.volume === 'number' && Number.isFinite(r.volume) ? Math.min(1, Math.max(0, r.volume)) : d.volume;
+  const level = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : fallback);
   return {
     sound: typeof r.sound === 'boolean' ? r.sound : d.sound,
-    volume: vol,
+    volume: level(r.volume, d.volume),
+    music: typeof r.music === 'boolean' ? r.music : d.music,
+    musicVolume: level(r.musicVolume, d.musicVolume),
     theme: r.theme === 'light' || r.theme === 'dark' || r.theme === 'auto' ? r.theme : d.theme,
     reducedMotion: r.reducedMotion === 'on' || r.reducedMotion === 'off' || r.reducedMotion === 'auto' ? r.reducedMotion : d.reducedMotion,
     playerName: typeof r.playerName === 'string' ? r.playerName.slice(0, 40) : d.playerName,

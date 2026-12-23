@@ -1,24 +1,13 @@
-/// <reference types="vitest/config" />
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 import { g92NotFoundPage, g92Pwa } from './src/kit/pwa.ts';
 
 export default defineConfig({
   base: '/dots/',
-  server: { port: 5178, strictPort: true, host: true },
+  server: { port: 5178, strictPort: true },
   preview: { port: 5178, strictPort: true },
+  build: { target: 'es2022', sourcemap: false },
   worker: { format: 'es' },
-  build: { target: 'es2022', assetsInlineLimit: 4096 },
-  plugins: [
-    VitePWA(
-      g92Pwa('dots', {
-        description: 'Simulace „particle life“: barevné tečky, jedna matice sil a z ní samovolně vznikají buňky, hadi i lov.',
-      }),
-    ),
-    g92NotFoundPage('dots'),
-  ],
-  test: {
-    include: ['tests/**/*.test.ts'],
-    environment: 'node',
-  },
+  plugins: [VitePWA(g92Pwa('dots', { themeColor: '#050b10', backgroundColor: '#050b10', maxFileSizeMB: 3 })), g92NotFoundPage('dots')],
+  test: { environment: 'node', include: ['tests/**/*.test.ts'] },
 });
