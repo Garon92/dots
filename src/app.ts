@@ -29,6 +29,8 @@ const KEYS: readonly (readonly [string, string])[] = [
   ['Šipky', 'pohyb po kapce'], ['Mezerník', 'ťuknout, podržet'], ['1 až 6', 'nástroje'], ['C', 'barva do kapátka'], ['+ −', 'přiblížit, oddálit'], ['P', 'zastavit čas'],
   ['R', 'recept'], ['L', 'další světlo'], ['Z', 'zamíchat'], ['K', 'jen se koukat'], ['M', 'ticho'], ['Esc', 'zpátky'],
 ];
+/** Pages with an address of their own, like garon.cz/dots/#hlavolamy. */
+const PAGES = ['krabicky', 'slechteni', 'hlavolamy', 'atlas'] as const;
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 export class App implements Bench {
@@ -124,11 +126,13 @@ export class App implements Bench {
     setTimeout(next, 1500);
   }
 
-  /** Somebody came through a link. */
+  /** Somebody came through a link: to one of the pages, or to a drop. */
   private land(): void {
+    const page = PAGES.find((id) => location.hash === `#${id}`);
     const there = fromHash(location.hash);
-    if (!there) return;
+    if (!page && !there) return;
     history.replaceState(history.state, '', location.pathname + location.search);
+    if (!there) return this.ui.go(page!);
     if ('broken' in there) return this.ui.toast({ text: 'Odkaz nešel přečíst', sub: 'Asi se cestou zkrátil', ms: 4000 });
     const world = 'world' in there ? worldOf(there.world) : null;
     if (world) this.boxes.box = BOXES.findIndex((b) => b.worlds.includes(world));

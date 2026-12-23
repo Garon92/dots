@@ -1,6 +1,6 @@
 /** What a puzzle wants to see in the drop, and how it is recognised. The lab that looks for puzzles uses the same rules. */
 import type { Body } from './bodies';
-import { kindOf } from './kinds';
+import { kindOf, LAYERED } from './kinds';
 
 /** A look at a drop, only what goals ask about. */
 export interface Tally {
@@ -58,7 +58,8 @@ export function tallyOf(bodies: readonly Body[], total: readonly number[]): Tall
       if (b.n >= 26) own.add(b.counts.indexOf(top));
     }
     if (b.n >= 26 && fair === total.length) t.whole++;
-    if (kind.build.id === 'bunka') t.cells[b.core * 8 + b.coat] = (t.cells[b.core * 8 + b.coat] ?? 0) + 1;
+    // a coat in four lumps, like the legs of a turtle, is a coat all the same
+    if (kind.build.id === 'bunka' || (kind.build.id === 'ameba' && b.layers > LAYERED)) t.cells[b.core * 8 + b.coat] = (t.cells[b.core * 8 + b.coat] ?? 0) + 1;
   }
   t.held = t.held.map((v, c) => v / Math.max(1, total[c]!));
   t.pure = all ? t.pure / all : 0;

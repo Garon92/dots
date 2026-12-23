@@ -86,6 +86,8 @@ export const KINDS: readonly Kind[] = NAMES.map(([name, whom, note], id) => {
 });
 
 const GIANT = 560;
+/** from when one colour is inside and another one outside */
+export const LAYERED = 0.42;
 export function buildOf(b: Body): number {
   if (b.n < 26) return 0;
   // a maze with a few gaps is not a doughnut, no matter how big it is
@@ -94,7 +96,7 @@ export function buildOf(b: Body): number {
   if (long) return b.stripes >= 3 ? 3 : 4;
   if (b.n >= GIANT) return 7;
   if (b.round < 0.62) return 5;
-  return b.layers > 0.42 ? 2 : 1;
+  return b.layers > LAYERED ? 2 : 1;
 }
 /** From when it swims, turns and boils. What is long or torn does everything slower, but it shows more. */
 const FROM: readonly (readonly [number, number, number])[] = [[0.62, 0.8, 2.8], [0.62, 0.75, 2.2], [0.62, 0.75, 2.2], [0.5, 0.3, 2.2], [0.5, 0.35, 2.2], [0.42, 0.35, 2], [0.4, 0.35, 1.4], [0.55, 0.35, 2.4]];
