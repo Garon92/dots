@@ -35,8 +35,9 @@ function restart(list: Recipe[], labels: string[], palettes: string[][] = []): v
   steps = 0;
   watcher.forget();
   const rowsN = Math.ceil(list.length / cols);
-  const shapes: Shape[] = list.map((_, i) => ({ x: (i % cols) * (2 * R + 1.6), y: -Math.floor(i / cols) * (2 * R + 1.6), a: R, b: R, round: 2 }));
-  const totals = recipes.map((r, i) => Math.min(2600, Math.round(crowdOf(r, areaOf(shapes[i]!)))));
+  const shapes: Shape[] = list.map((_, i) => ({ x: (i % cols) * (2 * R + 1.6), y: -Math.floor(i / cols) * (2 * R + 1.6), a: R, b: R, round: Number(q.get('roh') ?? 2) }));
+  const most = Math.floor((32 * 2600) / list.length);
+  const totals = recipes.map((r, i) => Math.min(most, Math.round(crowdOf(r, areaOf(shapes[i]!)))));
   sim ??= new Sim(gl, 32 * 2600);
   sim.clear();
   sim.setDishes(recipes.map((r, i) => dishOf(r, shapes[i]!)));
@@ -48,7 +49,7 @@ function restart(list: Recipe[], labels: string[], palettes: string[][] = []): v
     state.set(c.state, at * 4);
     kind.set(c.kind, at * 4);
     at += c.n;
-    sim.setStyle(i, 0.055, 1, (palettes[i] ?? PALS[r.seed % PALS.length]!).map(lin), [0, 1, 2, 3, 4, 5, 6, 7]);
+    sim.setStyle(i, Number(q.get('tecka') ?? 0.055), 1, (palettes[i] ?? PALS[r.seed % PALS.length]!).map(lin), [0, 1, 2, 3, 4, 5, 6, 7]);
     const cell = Math.min(W / cols, H / rowsN);
     sim.setView(i, ((i % cols) + 0.5) * (W / cols), H - (Math.floor(i / cols) + 0.5) * (H / rowsN), (cell * 0.46) / R);
   });

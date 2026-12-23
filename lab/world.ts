@@ -1,4 +1,5 @@
 /** One drop: ?id=hadi&n=12000&zoom=1&cas=10  … &matice=6:seed for a random one */
+import { Eyes } from '../src/render/eyes';
 import { Lens } from '../src/render/lens';
 import { JELLY } from '../src/world/bodies';
 import { Sim } from '../src/sim/sim';
@@ -17,7 +18,12 @@ const PAL = ['#ff5f4a', '#ffc14d', '#4fe0b0', '#46b4ff', '#b98cff', '#ff8ac0', '
 const lin = (h: string): [number, number, number] => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2) as [number, number, number];
 
 let r: Recipe;
-if (q.get('matice')) {
+let pal = PAL;
+if (location.hash.length > 2) {
+  const o = JSON.parse(decodeURIComponent(location.hash.slice(1))) as { r: Recipe; pal?: string[] };
+  r = o.r;
+  pal = o.pal ?? PAL;
+} else if (q.get('matice')) {
   const [s, seed] = q.get('matice')!.split(':').map(Number);
   r = fixRecipe({ species: s!, matrix: randomMatrix(s!, dice(seed!)), seed: seed! });
 } else {
@@ -33,7 +39,7 @@ const k = Math.sqrt(n / crowdOf(r, areaOf(unit)));
 const shape: Shape = { ...unit, a: k, b: k * unit.b };
 const sim = new Sim(gl, 32768);
 sim.setDishes([{ ...dishOf(r, shape), ...(q.has('husta') ? { thick: Number(q.get('husta')) } : {}) }]);
-sim.setStyle(0, Number(q.get('tecka') ?? 0.052), 1, PAL.map(lin), [0, 1, 2, 3, 4, 5, 6, 7]);
+sim.setStyle(0, Number(q.get('tecka') ?? 0.052), 1, pal.map(lin), [0, 1, 2, 3, 4, 5, 6, 7]);
 const crowd = pour(r, shape, n);
 const rows = Math.ceil(crowd.n / 256);
 const st = new Float32Array(rows * 256 * 4);
@@ -65,6 +71,13 @@ const run = (count: number): void => {
 };
 run(Number(q.get('cas') ?? 0) * 60);
 lens.blur = Number(q.get('rozostri') ?? 0);
+lens.look = (q.get('svetlo') ?? 'temne') as typeof lens.look;
+const eyes = new Eyes(gl);
+if (q.has('oci')) lens.eyes = eyes;
+const meet = (): void => {
+  watcher.look(sim.now(), sim.plane, [r.physics.dt], steps / 60);
+  eyes.meet(watcher.bodies, watcher.owner, sim.snapshot, (_, k) => lin(pal[k]!), steps / 60);
+};
 const frame = (): void => {
   view();
   lens.time = steps / 60;
@@ -74,6 +87,13 @@ Object.assign(window, {
   sim, lens, gl, r, shape,
   shot: (s: number) => {
     run(Math.round(s * 60));
+    if (lens.eyes) {
+      for (let i = 0; i < 40; i++) {
+        run(4);
+        meet();
+        for (let k = 0; k < 4; k++) eyes.live(1 / 60, steps / 60, null);
+      }
+    }
     frame();
     return canvas.toDataURL('image/png');
   },

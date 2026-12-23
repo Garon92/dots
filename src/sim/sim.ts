@@ -9,6 +9,9 @@
  * strong forces between hundreds of neighbours would throw everybody around.
  *
  * Several drops ("dishes") can live side by side in one plane, further apart than anybody can see.
+ *
+ * Places and speeds are floats kept as bits in textures of whole numbers. Not every phone can draw into a texture of
+ * 32-bit floats, but each one with WebGL 2 can draw into this.
  */
 import { FULL, full, Program, Target, texture, type GL, type Tex } from '../render/gl';
 import { MAX_SPECIES } from './law';
@@ -71,9 +74,10 @@ export interface Snapshot {
 
 /** Shared by everything that draws or moves dots. */
 export const DOTS = `
-uniform sampler2D uState;
+uniform usampler2D uState;
 uniform usampler2D uKind;
 uniform sampler2D uDish;
+vec4 dot_(ivec2 at) { return uintBitsToFloat(texelFetch(uState, at, 0)); }
 ivec2 spot(int i) { return ivec2(i & ${WIDTH - 1}, i >> ${Math.log2(WIDTH)}); }
 vec4 dish(uint d, int i) { return texelFetch(uDish, ivec2(i, int(d)), 0); }
 /** Distance to the edge of a drop (positive inside) and the direction out. */
@@ -110,7 +114,7 @@ void main() {
   gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
   if (k.r > 7u) return;
   float beta = dish(k.g, 17).w;
-  vec2 t = (texelFetch(uState, at, 0).xy - uMap.xy) * uMap.z;
+  vec2 t = (dot_(at).xy - uMap.xy) * uMap.z;
   vR = vec2(uMap.z${map === 'push' ? ' * beta' : ''}, beta);
   ${map === 'pull' ? 't += vec2(float(int(k.r) % int(uTiles.x)), float(int(k.r) / int(uTiles.x))) * uSize;' : ''}
   vAt = t;
@@ -164,6 +168,7 @@ uniform vec2 uTiles;
 uniform int uSpecies;
 uniform int uTick;
 uniform float uGoalPower;
+uniform float uSway;
 uniform float uNoise;
 uniform float uStiff;
 uniform float uFlow;
@@ -172,7 +177,7 @@ uniform float uTime;
 uniform int uTouches;
 uniform vec4 uTouch[${MAX_TOUCHES}];
 uniform vec4 uTouch2[${MAX_TOUCHES}];
-layout(location = 0) out vec4 oState;
+layout(location = 0) out uvec4 oState;
 layout(location = 1) out uvec4 oKind;
 
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -186,9 +191,9 @@ float stream(vec2 q, float n) {
 
 void main() {
   ivec2 at = ivec2(gl_FragCoord.xy);
-  vec4 s = texelFetch(uState, at, 0);
+  vec4 s = dot_(at);
   uvec4 k = texelFetch(uKind, at, 0);
-  oState = s;
+  oState = floatBitsToUint(s);
   oKind = k;
   if (k.r > 7u) return;
   vec4 ph = dish(k.g, 17);
@@ -243,14 +248,14 @@ void main() {
     else if (a.w < 3.5) f += (vec2(-dir.y, dir.x) * 5.4 * x + dir * 1.9 * x) * b.z;
     else if (a.w < 4.5) {
       f += dir * 16.0 * b.z;
-      if (r < a.z * 0.16) { oKind = uvec4(${DEAD}u, k.gba); oState = vec4(p, 0.0, 0.0); return; }
+      if (r < a.z * 0.16) { oKind = uvec4(${DEAD}u, k.gba); oState = floatBitsToUint(vec4(p, 0.0, 0.0)); return; }
     } else if (r < a.z * 0.7 && hash(vec2(at) + uTime) < 0.12) paint = b.w + 1.0;
   }
 
   // letters
   if (uGoalPower > 0.0) {
     vec4 goal = texelFetch(uGoal, at, 0);
-    vec2 d = goal.xy - p;
+    vec2 d = goal.xy + uSway * vec2(sin(goal.y * 1.1 + uClock * 1.3 + goal.x * 0.35), 1.3 * sin(goal.x * 0.8 - uClock * 1.7)) - p;
     float r = length(d);
     f += d / max(r, 0.05) * min(r * 9.0, 7.0) * goal.z * uGoalPower;
   }
@@ -268,7 +273,7 @@ void main() {
   }
   gap = edge(k.g, p, n);
   if (gap < 0.0) { p += n * gap; v -= n * max(0.0, dot(v, n)); }
-  oState = vec4(p, v);
+  oState = floatBitsToUint(vec4(p, v));
   if (paint > 0.5) { if (uint(paint - 0.5) != k.r) { oKind.r = uint(paint - 0.5); oKind.a = 0u; } }
   else if (uTick == 1 && k.a < 255u) oKind.a = k.a + 1u;
 }`;
@@ -289,6 +294,8 @@ export class Sim {
   private species = 2;
   private goal: Tex | null = null;
   goalPower = 0;
+  /** how much the goals rock, reaches */
+  sway = 0.11;
   noise = 0;
   /** how much more room a dot wants per neighbour */
   stiff = 0.025;
@@ -307,7 +314,7 @@ export class Sim {
   ) {
     this.rows = Math.ceil(cap / WIDTH);
     this.cap = this.rows * WIDTH;
-    const buf = (): Target => new Target(gl, [texture(gl, 'rgba32f', WIDTH, this.rows), texture(gl, 'rgba8ui', WIDTH, this.rows)]);
+    const buf = (): Target => new Target(gl, [texture(gl, 'rgba32ui', WIDTH, this.rows), texture(gl, 'rgba8ui', WIDTH, this.rows)]);
     this.bufs = [buf(), buf()];
     this.dishes = texture(gl, 'rgba32f', DISH_TEXELS, MAX_DISHES);
     this.pPush = new Program(gl, 'push', STAMP('push'), PUSH_FS);
@@ -323,15 +330,25 @@ export class Sim {
     return { uState: t[0]!, uKind: t[1]!, uDish: this.dishes };
   }
   get ok(): boolean {
-    return this.bufs[0].ok;
+    return this.bufs[0].ok && this.push.ok && this.crowd.ok;
   }
+
+  /** Dots beyond this number are nobody: they are not even looked at. Whole rows. */
+  get count(): number {
+    return this.live;
+  }
+  set count(n: number) {
+    this.live = Math.min(this.cap, Math.ceil(n / WIDTH) * WIDTH);
+  }
+  private live = 0;
 
   /** Nobody anywhere. */
   clear(): void {
     const { gl } = this;
+    this.live = this.cap;
     for (const b of this.bufs) {
       b.bind();
-      gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
+      gl.clearBufferuiv(gl.COLOR, 0, [0, 0, 0, 0]);
       gl.clearBufferuiv(gl.COLOR, 1, [DEAD, 0, 0, 0]);
     }
   }
@@ -340,14 +357,14 @@ export class Sim {
   write(row: number, state: Float32Array, kind: Uint8Array): void {
     const n = state.length / 4 / WIDTH;
     const t = this.bufs[this.cur]!.texs;
-    t[0]!.put(0, row, WIDTH, n, state);
+    t[0]!.put(0, row, WIDTH, n, new Uint32Array(state.buffer, state.byteOffset, state.length));
     t[1]!.put(0, row, WIDTH, n, kind);
   }
   /** Writes one dot. */
   place(i: number, x: number, y: number, vx: number, vy: number, species: number, dish = 0): void {
     const t = this.bufs[this.cur]!.texs;
     const [c, r] = [i % WIDTH, Math.floor(i / WIDTH)];
-    t[0]!.put(c, r, 1, 1, new Float32Array([x, y, vx, vy]));
+    t[0]!.put(c, r, 1, 1, new Uint32Array(new Float32Array([x, y, vx, vy]).buffer));
     t[1]!.put(c, r, 1, 1, new Uint8Array([species, dish, Math.random() * 256, 0]));
   }
 
@@ -449,13 +466,13 @@ export class Sim {
     gl.blendFunc(gl.ONE, gl.ONE);
     this.push.clear();
     this.pPush.use({ ...u, uMap: a, uSize: pushSize, uTiles: [1, 1] });
-    gl.drawArrays(gl.POINTS, 0, this.cap);
+    gl.drawArrays(gl.POINTS, 0, this.live);
     this.pull.clear();
     this.pPull.use({ ...u, uMap: b, uSize: pullSize, uTiles: tiles });
-    gl.drawArrays(gl.POINTS, 0, this.cap);
+    gl.drawArrays(gl.POINTS, 0, this.live);
     this.crowd.clear();
     this.pCrowd.use({ ...u, uMap: c, uSize: crowdSize, uTiles: [1, 1] });
-    gl.drawArrays(gl.POINTS, 0, this.cap);
+    gl.drawArrays(gl.POINTS, 0, this.live);
     gl.disable(gl.BLEND);
     const to = this.bufs[1 - this.cur]!;
     to.bind();
@@ -470,7 +487,7 @@ export class Sim {
     this.pMove.use({
       ...u, uPush: this.push.tex, uPull: this.pull.tex, uCrowd: this.crowd.tex, uCrowdMap: c, uCrowdSize: crowdSize, ...(this.goal ? { uGoal: this.goal } : {}),
       uPushMap: a, uPullMap: b, uPushSize: pushSize, uPullSize: pullSize, uTiles: tiles, uSpecies: this.species,
-      uTick: this.steps % 3 === 0 ? 1 : 0, uGoalPower: this.goal ? this.goalPower : 0, uNoise: this.noise, uStiff: this.stiff, uFlow: this.flow, uClock: this.steps / 60, uTime: (this.steps * 0.618) % 61, uTouches: n, uTouch: t1, uTouch2: t2,
+      uTick: this.steps % 3 === 0 ? 1 : 0, uGoalPower: this.goal ? this.goalPower : 0, uSway: this.sway, uNoise: this.noise, uStiff: this.stiff, uFlow: this.flow, uClock: this.steps / 60, uTime: (this.steps * 0.618) % 61, uTouches: n, uTouch: t1, uTouch2: t2,
     });
     full(gl);
     this.cur = 1 - this.cur;
@@ -478,28 +495,28 @@ export class Sim {
 
   // ---------------------------------------------------------------- looking at it from the processor
 
-  private pbo: WebGLBuffer | null = null;
+  /** One buffer for the places, one for the kinds; fresh ones every time, that is what browsers are quick at. */
+  private pbo: WebGLBuffer[] = [];
   private fence: WebGLSync | null = null;
-  readonly snapshot: Snapshot = { state: new Float32Array(0), kind: new Uint8Array(0), n: 0 };
+  private asked = 0;
+  /** the last copy; whoever takes the buffers away puts others there */
+  snapshot: Snapshot = { state: new Float32Array(0), kind: new Uint8Array(0), n: 0 };
 
   /** Asks for a copy of all dots, unless one is on its way. */
   request(): void {
     if (this.fence) return;
     const { gl } = this;
-    const bytes = this.cap * 20;
-    if (!this.pbo) {
-      this.pbo = gl.createBuffer();
-      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
-      gl.bufferData(gl.PIXEL_PACK_BUFFER, bytes, gl.STREAM_READ);
-      this.snapshot.state = new Float32Array(this.cap * 4);
-      this.snapshot.kind = new Uint8Array(this.cap * 4);
-      this.snapshot.n = this.cap;
-    } else gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
+    this.asked = this.live;
+    const rows = this.live / WIDTH;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.bufs[this.cur]!.fbo);
-    gl.readBuffer(gl.COLOR_ATTACHMENT0);
-    gl.readPixels(0, 0, WIDTH, this.rows, gl.RGBA, gl.FLOAT, 0);
-    gl.readBuffer(gl.COLOR_ATTACHMENT1);
-    gl.readPixels(0, 0, WIDTH, this.rows, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, this.cap * 16);
+    this.pbo = [16, 4].map((bytes, i) => {
+      const b = gl.createBuffer()!;
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b);
+      gl.bufferData(gl.PIXEL_PACK_BUFFER, this.live * bytes, gl.STREAM_READ);
+      gl.readBuffer(gl.COLOR_ATTACHMENT0 + i);
+      gl.readPixels(0, 0, WIDTH, rows, gl.RGBA_INTEGER, i ? gl.UNSIGNED_BYTE : gl.UNSIGNED_INT, 0);
+      return b;
+    });
     gl.readBuffer(gl.COLOR_ATTACHMENT0);
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
     this.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -514,18 +531,22 @@ export class Sim {
     return true;
   }
   private take(): void {
-    const { gl } = this;
+    const { gl, asked } = this;
     gl.deleteSync(this.fence);
     this.fence = null;
-    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
-    gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.snapshot.state);
-    gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, this.cap * 16, this.snapshot.kind);
+    let s = this.snapshot;
+    if (s.state.length < asked * 4) s = this.snapshot = { state: new Float32Array(this.cap * 4), kind: new Uint8Array(this.cap * 4), n: 0 };
+    s.n = asked;
+    this.pbo.forEach((b, i) => {
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b);
+      gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, i ? s.kind : s.state, 0, asked * 4);
+    });
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    this.toss();
   }
   /** Waits for the card. For the lab and for moments when nothing moves. */
   now(): Snapshot {
-    if (this.fence) this.gl.deleteSync(this.fence);
-    this.fence = null;
+    this.forget();
     this.request();
     this.gl.finish();
     this.take();
@@ -535,5 +556,16 @@ export class Sim {
   forget(): void {
     if (this.fence) this.gl.deleteSync(this.fence);
     this.fence = null;
+    this.toss();
+  }
+  private toss(): void {
+    for (const b of this.pbo) this.gl.deleteBuffer(b);
+    this.pbo = [];
+  }
+  free(): void {
+    this.forget();
+    for (const t of [...this.bufs, this.push, this.pull, this.crowd]) t?.free();
+    this.dishes.free();
+    this.goal?.free();
   }
 }

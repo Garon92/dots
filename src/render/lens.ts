@@ -7,9 +7,10 @@
  *   finish  colours for the screen, grain, darker corners
  */
 import { DOTS, MAX_DISHES, type Sim } from '../sim/sim';
+import type { Eyes } from './eyes';
 import { FULL, full, Program, Target, target, type GL } from './gl';
 import { JELLY } from '../world/bodies';
-import { LOOKS, type LookId } from './looks';
+import { LOOKS, SHELL, type LookId } from './looks';
 
 export const NOISE = `
 float hash1(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -46,7 +47,7 @@ void main() {
   if (k.r > 7u) return;
   vec4 view = dish(k.g, 22);
   if (view.w <= 0.0) return;
-  vec4 s = texelFetch(uState, at, 0);
+  vec4 s = dot_(at);
   vec2 c = (s.xy + s.zw * dish(k.g, 17).z * uAhead - dish(k.g, 16).xy) * view.z + view.xy;
   float r = max(JELLY_R * view.z, uSmall * 1.5);
   vP = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0;
@@ -97,7 +98,7 @@ void main() {
   if (k.r > 7u) return;
   vec4 view = dish(k.g, 22);
   if (view.w <= 0.0) return;
-  vec4 s = texelFetch(uState, at, 0);
+  vec4 s = dot_(at);
   vec4 style = dish(k.g, 23), look = dish(k.g, 24 + int(k.r));
   float seed = float(k.b) / 255.0, age = float(k.a) / 14.0;
   float grow = age >= 1.0 ? 1.0 : 1.0 - pow(1.0 - age, 3.0) * cos(age * 5.0);
@@ -145,12 +146,13 @@ uniform vec2 uView;
 uniform float uTime;
 uniform float uPx;
 uniform float uFlash;
+uniform float uLamp;
 in vec2 at;
 out vec4 o;
 vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, 0.0), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 FINISH
 void main() {
-  vec3 c = finish(at);
+  vec3 c = finish(at) * uLamp;
   c = mix(c, vec3(1.0, 0.98, 0.92), uFlash);
   c = srgb(clamp(c, 0.0, 1.0));
   c += (hash1(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) / 255.0 * 1.6;
@@ -180,7 +182,11 @@ export class Lens {
   /** out of focus, in CSS points */
   blur = 0;
   flash = 0;
+  /** darker for a moment: while another drop or another lamp is on its way */
+  dim = 1;
+  lamp = 1;
   time = 0;
+  eyes: Eyes | null = null;
 
   constructor(readonly gl: GL) {
     const defs = `#define JELLY_R ${JELLY.r.toFixed(3)}\n#define JELLY_AT ${JELLY.level.toFixed(3)}\n`;
@@ -198,7 +204,7 @@ export class Lens {
       p = {
         table: new Program(gl, `${id}.table`, FULL, `uniform vec2 uView;\nuniform float uTime;\nuniform float uPx;\nuniform vec2 uShift;\n${defs}\n${l.table}\nin vec2 at;\nout vec4 o;\nvoid main() { o = vec4(table(at * uView), 1.0); }`),
         drop: new Program(gl, `${id}.drop`, DROP_VS, `${COMMON}\nuniform sampler2D uJelly;\n${defs}\n${JELLY_FS}\n${l.drop}`),
-        dot: new Program(gl, `${id}.dot`, DOT_VS, `uniform float uPx;\nuniform float uTime;\nin vec2 vP;\nflat in vec4 vCol;\nflat in vec4 vInfo;\nflat in vec2 vTurn;\nout vec4 o;\n${l.dot}`),
+        dot: new Program(gl, `${id}.dot`, DOT_VS, `uniform float uPx;\nuniform float uTime;\nin vec2 vP;\nflat in vec4 vCol;\nflat in vec4 vInfo;\nflat in vec2 vTurn;\nout vec4 o;\n${NOISE}\n${SHELL}\n${l.dot}`),
         finish: new Program(gl, `${id}.finish`, FULL, FINISH_FS.replace('FINISH', l.finish)),
       };
       this.looks.set(id, p);
@@ -233,7 +239,7 @@ export class Lens {
     gl.blendFunc(gl.ONE, gl.ONE);
     this.jelly.clear();
     this.hump.use({ ...u, uSmall: this.small });
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, sim.cap);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, sim.count);
 
     gl.disable(gl.BLEND);
     this.scene.bind();
@@ -245,7 +251,8 @@ export class Lens {
     p.drop.use({ ...u, uJelly: this.jelly.tex });
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, MAX_DISHES);
     p.dot.use(u);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, sim.cap);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, sim.count);
+    this.eyes?.draw(u, this.look);
     gl.disable(gl.BLEND);
 
     let from = this.scene;
@@ -269,7 +276,7 @@ export class Lens {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, w, h);
     }
-    p.finish.use({ uScene: this.scene.tex, uGlow: this.glow[0]!.tex, uView: [w, h], uTime: time, uPx: px, uFlash: this.flash });
+    p.finish.use({ uScene: this.scene.tex, uGlow: this.glow[0]!.tex, uView: [w, h], uTime: time, uPx: px, uFlash: this.flash, uLamp: this.dim * this.lamp });
     full(gl);
   }
 }

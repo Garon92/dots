@@ -321,7 +321,8 @@ function stripes(dots: Uint32Array, s: Snapshot, x: number, y: number, angle: nu
 /** Knows the creatures from the last look again and evens out what jumps. */
 export class Watcher {
   bodies: Body[] = [];
-  private owner = new Int32Array(0);
+  /** id of the body of every dot, −1 = nobody's */
+  owner = new Int32Array(0);
   private next = 1;
   private at = 0;
 

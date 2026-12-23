@@ -1,31 +1,32 @@
 <!doctype html>
-<html lang="cs" class="g92-game">
+<html lang="cs">
   <head>
-    <meta charset="utf-8" />
+    <meta charset="UTF-8" />
     <script vite-ignore src="/prenos.js"></script>
     <link rel="canonical" href="https://garon.cz/dots/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Dots – Živé barevné tečky</title>
-    <meta name="description" content="Simulace „particle life“: barevné tečky, jedna matice sil a z ní samovolně vznikají buňky, hadi, oběžnice i lov." />
-    <link rel="icon" href="/dots/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/dots/apple-touch-icon.png" />
-    <meta name="theme-color" content="#14b8a6" />
-    <meta property="og:title" content="Dots – Živé barevné tečky" />
-    <meta property="og:description" content="Z jedné matice sil samovolně vznikají buňky, hadi i lov. Hraj si s umělým životem." />
-    <script>
-      // avoid a white flash before the kit applies the theme
-      try {
-        var t = JSON.parse(localStorage.getItem('g92:settings') || '{}').theme;
-        if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
-      } catch (e) {}
-    </script>
+    <title>Dots – Život v kapce vody</title>
+    <meta name="description" content="Mikroskop, kapka vody a v ní tečky. Každá barva má někoho ráda a před někým utíká, a z toho se samy skládají housenky, planety i velryby. Hledej je, foť do atlasu a šlechti nové." />
+    <meta name="theme-color" content="#050b10" />
+    <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
+    <style>
+      html, body { margin: 0; height: 100%; background: #050b10; overflow: hidden; }
+      .boot { position: fixed; inset: 0; z-index: 25; display: grid; place-content: center; justify-items: center; gap: 14px; color: #f6ead0; background: #050b10; font: 500 18px/1.4 system-ui, sans-serif; text-align: center; pointer-events: none; transition: opacity 0.6s; }
+      .boot.is-gone { opacity: 0; }
+      .boot i { width: 74px; height: 74px; border-radius: 50%; border: 2px solid #d9b36c; box-shadow: inset 0 0 22px #2f7f8f; animation: oko 1.5s ease-in-out infinite alternate; }
+      .boot.is-sorry b { font-size: 26px; }
+      .boot.is-sorry p { margin: 0; max-width: 21em; padding: 0 20px; }
+      @keyframes oko { from { filter: blur(5px); transform: scale(0.94); } to { filter: blur(0); transform: none; } }
+      noscript { position: fixed; z-index: 30; left: 0; right: 0; bottom: 12vh; text-align: center; color: #f6ead0; font: 500 18px/1.4 system-ui, sans-serif; }
+    </style>
   </head>
-  <body class="g92-app dots">
-    <g92-appbar app="dots" fullscreen help keys></g92-appbar>
-    <main class="stage" id="stage">
-      <canvas id="field" role="img" aria-label="Simulace částicového života. Drž myš nebo prst na plátně a částice se rozprchnou."></canvas>
-      <noscript><p class="noscript">Dots potřebuje zapnutý JavaScript.</p></noscript>
+  <body>
+    <main id="app" class="gk">
+      <canvas class="gk-stage" aria-label="Kapka vody pod mikroskopem"></canvas>
+      <div class="boot" role="status" aria-label="Zaostřuji"><i></i></div>
     </main>
+    <noscript>Dots potřebují zapnutý JavaScript.</noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

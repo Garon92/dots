@@ -2,6 +2,7 @@
 import type { Look } from './index';
 
 export const dark: Look = {
+  eye: { white: [0.93, 0.98, 1.0], pupil: [0.004, 0.012, 0.018], line: [0.002, 0.01, 0.014], lid: 0.55 },
   table: `
 vec3 table(vec2 p) {
   vec2 c = (p - uView * 0.5) / max(uView.x, uView.y);
@@ -61,7 +62,6 @@ void main() {
   o.rgb = c * view.w;
 }`,
   dot: `
-const vec2 KIND[8] = vec2[8](vec2(0.0, 0.0), vec2(6.0, 0.07), vec2(3.0, 0.13), vec2(5.0, 0.15), vec2(2.0, 0.16), vec2(4.0, 0.1), vec2(8.0, 0.06), vec2(1.0, 0.0));
 void main() {
   float r = length(vP), R = vInfo.x / uPx;
   float aa = 1.1 / vInfo.x;
@@ -74,22 +74,10 @@ void main() {
   // close: a little shell with something inside
   float near = smoothstep(4.5, 9.0, R) * step(0.5, share + 0.5);
   if (near > 0.0) {
-    int id = int(vInfo.y + 0.5);
-    vec2 q = vec2(vP.x * vTurn.x - vP.y * vTurn.y, vP.x * vTurn.y + vP.y * vTurn.x);
-    float a = atan(q.y, q.x);
-    float edge = 0.86 + KIND[id].y * cos(KIND[id].x * a);
-    float s = r / edge;
-    float w = 1.4 / vInfo.x;
-    float body = smoothstep(1.0 + w, 1.0 - w, s);
-    float shell = exp(-pow((s - 0.9) / (0.09 + w), 2.0));
-    vec2 off = vec2(0.16, 0.1);
-    float core = smoothstep(0.42, 0.3, length(q - off * 0.6)) ;
-    float spark = smoothstep(0.16, 0.04, length(q - off * 0.6 - vec2(-0.1, 0.12)));
-    float marks = id == 0 ? 0.0 : smoothstep(0.35, 0.9, cos(KIND[id].x * a)) * smoothstep(0.2, 0.08, abs(s - 0.64));
-    if (id == 7) { core = smoothstep(0.62, 0.5, length(q)) * smoothstep(0.46, 0.56, length(q - vec2(0.26, 0.0))); }
-    vec3 fine = col * (0.16 * body + 0.95 * shell + 0.9 * core + 0.55 * marks) + vec3(1.0) * (0.35 * spark * core + 0.12 * shell);
+    Shell s = shell(vP, vTurn, int(vInfo.y + 0.5), 1.4 / vInfo.x);
+    vec3 fine = col * (0.16 * s.body + 0.95 * s.wall + 0.9 * s.core + 0.55 * s.marks) + vec3(1.0) * (0.35 * s.spark * s.core + 0.12 * s.wall);
     light = mix(light, fine, near);
-    cover = mix(cover, body * (0.45 + 0.5 * max(shell, core)), near);
+    cover = mix(cover, s.body * (0.45 + 0.5 * max(s.wall, s.core)), near);
   }
   // out of focus: a flat disc of the same light
   float disc = bead * (0.75 + 0.5 * smoothstep(0.7, 0.98, r));

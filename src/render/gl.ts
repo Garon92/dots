@@ -27,10 +27,11 @@ interface Format {
   format: number;
   type: number;
 }
-export type FormatName = 'rgba32f' | 'rgba16f' | 'rg16f' | 'r16f' | 'rgba8ui' | 'rgba8' | 'r8';
+export type FormatName = 'rgba32ui' | 'rgba32f' | 'rgba16f' | 'rg16f' | 'r16f' | 'rgba8ui' | 'rgba8' | 'r8';
 
 export function formats(gl: GL): Record<FormatName, Format> {
   return {
+    rgba32ui: { internal: gl.RGBA32UI, format: gl.RGBA_INTEGER, type: gl.UNSIGNED_INT },
     rgba32f: { internal: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT },
     rgba16f: { internal: gl.RGBA16F, format: gl.RGBA, type: gl.HALF_FLOAT },
     rg16f: { internal: gl.RG16F, format: gl.RG, type: gl.HALF_FLOAT },

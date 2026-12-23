@@ -1,0 +1,21 @@
+/** Worlds of the previous Dots, so links like `#p=hadi` still lead somewhere. */
+export const OLD: Readonly<Record<string, readonly [string, string]>> = {
+  bunky: ['Buňky', 'AQNGHuI87CPiNwVeAVgC9AFcVjcWHgAHAAAA'],
+  hadi: ['Hadi', 'AQYXIgrcuivpVyNcstgAzcrov1rA7sTWMM8zstNBNPfa_DcfFLL0AfQB9AH0AfQB9AFcVjcWHgAHAAAA'],
+  obeznice: ['Oběžnice', 'AQNa8fEeFEYexBReAcgAyABcWDcWHgAHAAAA'],
+  'lovci-a-korist': ['Lovci a kořist', 'AQQZRkYKpjcZ9qYZN_YK7OwelgD0AfQBLAFcWDcWHgAHAAAA'],
+  'obezne-retezy': ['Oběžné řetězy', 'AQYPWvv7-8TED1r7-_v7xA9a-_v7-8QPWvv7-_vED1pa-_v7xA_0AfQB9AH0AfQB9AFcVjcWHgAHAAAA'],
+  sroubovice: ['Šroubovice', 'AQSkXcpCBvQ4B9a-Ig_1NV_v9AH0AfQB9AFcVjcWHgAHAAAA'],
+  stonozky: ['Stonožky', 'AQRY6jLt2rsWErJIX9Uypgwk9AH0AfQB9AFcVjcWHgAHAAAA'],
+  rakety: ['Rakety', 'AQao4ZxMu7krydeo2assz7BaCkGo3Ai9vecM-CMITeYWD11VWhT0AfQB9AH0AfQB9AFcVjcWHgAHAAAA'],
+  'duhovy-cerv': ['Duhový červ', 'AQbSX1XRESWl-zw0CyEVMB4C9EJZB6lFOsdExgwT-LnVUOvFOfP0AfQB9AH0AfQB9AFcVjcWHgAHAAAA'],
+  hvezdokupa: ['Hvězdokupa', 'AQTxYbvtI_DExv74peT7naAe9AH0AfQB9AFcVjcWHgAHAAAA'],
+  kviti: ['Kvítí', 'AQbGH7Q7zQ47PKGzE2G8974d9yleFbQP1MS53tBSD8rh9U4F7ND0AfQB9AH0AfQB9AFcVjcWHgAHAAAA'],
+  'deleni-bunek': ['Dělení buněk', 'AQZa7Ozs7OzsWuzs7Ozs7Frs7Ozs7Oxa7Ozs7OzsWuzs7Ozs7Fr0AfQB9AH0AfQB9AFcVjcWHgAHAAAA'],
+  krystaly: ['Krystaly', 'AQbYX_Hx8fFf2F_x8fHxX9hf8fHx8V_YX_Hx8fFf2F_x8fHxX9j0AfQB9AH0AfQB9AFcVjcWHgAHAAAA'],
+  'dravy-roj': ['Dravý roj', 'AQYyWlpaWlqcPAoKCgqcCjwKCgqcCgo8CgqcCgoKPAqcCgoKCjz0AfQB9AH0AfQB9AFcVjcWHgAHAAAA'],
+  honicka: ['Honička', 'AQbdZPb29vb23WT29vb29t1k9vb29vbdZPb29vb23WRk9vb29t30AfQB9AH0AfQB9AFcVjcWHgAHAAAA'],
+  membrany: ['Membrány', 'AQNQCuI83RTsKB70ASADkAFcVjcWHgAHAAAA'],
+  galaxie: ['Galaxie', 'AQUyKAUF7OwyKAUFBewyKAUFBewyKCgFBewy9AH0AfQB9AH0AYJdNw4eBQcAAAA'],
+  prapolevka: ['Prapolévka', 'AQbQpSk5V1JJyO8KIGL40TRJEVc-Lfs6z_XzCi07tRjnIq5D1b70AfQB9AH0AfQB9AFcVjcWHgAHAAAA'],
+};
