@@ -59,6 +59,8 @@ export interface G92PwaOverrides {
   navigateFallbackDenylist?: RegExp[];
   /** disable the SPA navigate fallback (multi-page apps) */
   noNavigateFallback?: boolean;
+  /** the new version replaces pages of the one before it right away – needs g92Renew() among the plugins */
+  renew?: boolean;
   /** passed through to VitePWA (merged last) */
   extra?: Record<string, unknown>;
 }
@@ -112,9 +114,49 @@ export function g92Pwa(appId: AppId, o: G92PwaOverrides = {}) {
       clientsClaim: true,
       ...(o.noNavigateFallback ? { navigateFallback: null } : { navigateFallback: 'index.html', navigateFallbackDenylist: o.navigateFallbackDenylist ?? [] }),
       ...(o.runtimeCaching ? { runtimeCaching: o.runtimeCaching } : {}),
+      ...(o.renew ? { importScripts: [RENEW_FILE] } : {}),
     },
     devOptions: { enabled: false },
     ...(o.extra ?? {}),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Pages of the versions before 3.0 (the games in their old looks)
+// ---------------------------------------------------------------------------
+
+const RENEW_FILE = 'obnova.js';
+/**
+ * Old pages do not know how to turn themselves over (game/renew.ts does it since 3.0), so the first worker of the new
+ * version does it for them, once: it remembers that by an empty store. A plain address is loaded again; one with
+ * a hash needs ?nova, because going to the same address with a hash only scrolls.
+ */
+const RENEW = `let before = false;
+self.addEventListener('install', () => { before = !!self.registration.active; });
+self.addEventListener('activate', (e) => {
+  const mark = 'g92-obnova ' + self.registration.scope;
+  e.waitUntil(caches.has(mark).then(async (known) => {
+    if (known) return;
+    await caches.open(mark);
+    if (!before) return;
+    await self.clients.claim();
+    for (const page of await self.clients.matchAll({ type: 'window' })) {
+      const [url, hash] = page.url.split('#');
+      // not awaited: the page waits for this worker to be ready
+      if (page.navigate) page.navigate(hash ? url.split('?')[0] + '?nova#' + hash : page.url).catch(() => {});
+    }
+  }));
+});
+`;
+
+/** Vite plugin for \`g92Pwa(app, { renew: true })\`: emits the piece of the worker described above. */
+export function g92Renew() {
+  return {
+    name: 'g92-renew',
+    apply: 'build' as const,
+    generateBundle(this: EmitCtx) {
+      this.emitFile({ type: 'asset', fileName: RENEW_FILE, source: RENEW });
+    },
   };
 }
 

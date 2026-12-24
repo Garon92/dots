@@ -5,6 +5,7 @@ import { Keys } from './keys';
 import { recordActivity } from './kit/activity';
 import { h } from './kit/dom';
 import { GameUi } from './kit/game/ui';
+import { renewWhen } from './kit/game/renew';
 import { LOOKS, type LookId } from './render/looks';
 import { Save, today } from './save';
 import { NoLens, Stage } from './stage';
@@ -99,6 +100,7 @@ export class App implements Bench {
   }
 
   async boot(): Promise<void> {
+    renewWhen(() => this.ui.current === 'titul' && !this.ui.covered);
     // a hidden tab draws nothing, so the rhythm of the screen may not be waited for
     const rhythm = Promise.race([this.stage.rhythm(), wait(500)]);
     await Promise.all([rhythm, document.fonts.load('800 40px "Jost Variable"', 'DOTS'), document.fonts.load('500 16px "Jost Variable"', 'ěšč'), document.fonts.load('italic 400 20px "Old Standard TT"', 'Životě'), document.fonts.load('700 20px "Old Standard TT"', 'Podívat ě')]).catch(() => undefined);
