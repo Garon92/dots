@@ -147,6 +147,12 @@
 :where(.gk-sheet__body) { overflow-y: auto; overscroll-behavior: contain; min-height: 0; margin: 0 -6px; padding: 0 6px; scrollbar-width: thin; touch-action: pan-y; }
 :where(.gk-sheet__actions) { display: grid; gap: 10px; }
 :where(.gk-sheet--small .gk-sheet__actions) { grid-template-columns: 1fr 1fr; }
+/* a phone lying down: a column of buttons would not fit */
+@media (max-height: 430px) and (min-aspect-ratio: 1/1) {
+  :where(.gk-sheet__actions:has(> :nth-child(4))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :where(.gk-sheet__actions:has(> :nth-child(4)) > .gk-btn--main) { grid-column: 1 / -1; }
+  :where(.gk-sheet__actions:has(> :nth-child(4)):has(> .gk-btn--main) > :last-child:nth-child(even)) { grid-column: 1 / -1; }
+}
 :where(.gk-sheet__close) { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 999px; }
 :where(.gk-sheet__close) :where(svg) { width: 22px; height: 22px; }
 :where(.gk-text) { text-align: center; text-wrap: pretty; }
