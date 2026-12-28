@@ -65,8 +65,8 @@ export interface G92PwaOverrides {
   extra?: Record<string, unknown>;
 }
 
-/** Where "Menu" leads — the same as MENU_URL in nav.ts (no imports allowed in this file). */
-const MENU_URL = 'https://garon.cz/deti/';
+/** Homepage of garon.cz — the same as MENU_URL in nav.ts (no imports allowed in this file). */
+const MENU_URL = 'https://garon.cz/';
 
 /** Family title format for <title> and the manifest: "‹Name› – ‹tagline›" (en dash). */
 export function pwaTitle(appId: AppId): string {
@@ -226,7 +226,7 @@ a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px
 <h1>Tahle stránka tu není</h1>
 <p>Možná se změnila adresa. Nevadí — pokračuj v aplikaci ${app.name}.</p>
 <a class="p" href="${app.path}">Zpět do aplikace</a>
-<a class="s" href="${MENU_URL}">Menu – všechny hry a cvičení</a>
+<a class="s" href="${MENU_URL}">garon.cz – všechny projekty</a>
 </main>
 </body>
 </html>

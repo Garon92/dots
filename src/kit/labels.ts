@@ -16,8 +16,8 @@ export const LABELS = {
   next: 'Další úroveň',
   /** in-app home screen (never leaves the app) */
   home: 'Domů',
-  /** leaves the app for garon.cz/deti/ (grid icon) */
-  menu: 'Menu',
+  /** leaves the app for the homepage of garon.cz (grid icon) */
+  menu: 'garon.cz',
   /** end the running game/session (goes to the in-app home) */
   quit: 'Ukončit hru',
   /** dismiss a first-run intro */

@@ -1,18 +1,18 @@
 /**
- * Leaving an app ("Menu") — one behaviour for the whole family.
+ * Leaving an app ("garon.cz") — one behaviour for the whole family.
  *
- * - <g92-appbar>'s "Menu" dispatches a cancelable `g92-back` event, then asks the leave guard, then navigates.
+ * - <g92-appbar>'s "garon.cz" dispatches a cancelable `g92-back` event, then asks the leave guard, then navigates.
  * - While a game / lesson / exam is running the app registers a guard:
  *
  *     const off = guardLeave({ isActive: () => game.running, onPause: () => game.pause() });
- *     // → "Odejít do menu? Rozehraná hra se neuloží." with "Zůstat" focused; "Odejít" leaves.
+ *     // → "Odejít na garon.cz? Rozehraná hra se neuloží." with "Zůstat" focused; "Odejít" leaves.
  *
  *   or low-level: setLeaveGuard(() => boolean | Promise<boolean>)   (true = may leave)
- * - "Menu" leads to MENU_URL: all games and exercises by age on garon.cz (the family menu app was retired on
- *   2026-12-20). If the user came from there (same origin), we go BACK in history instead of pushing a new
- *   entry, so the system Back button doesn't loop menu ↔ app. Installed apps (standalone PWA, launched
- *   directly) hide the "Menu" link — it is outside their scope.
- * - goToMenu() does the same for your own "Menu" buttons (overlays use it).
+ * - The button leads to MENU_URL: the homepage of garon.cz with all projects (the family menu app was retired
+ *   on 2026-12-20, the page by age on 2026-12-29). If the user came from there (same origin), we go BACK in
+ *   history instead of pushing a new entry, so the system Back button doesn't loop garon.cz ↔ app. Installed
+ *   apps (standalone PWA, launched directly) hide the button — it is outside their scope.
+ * - goToMenu() does the same for your own buttons (overlays and game/ui.ts use it).
  */
 import { openDialog } from './dialog';
 import { UI_ICONS } from './dom';
@@ -24,8 +24,8 @@ let guard: LeaveGuard | null = null;
 let unloadGuard: (() => boolean) | null = null;
 /** set right before we navigate away ourselves, so beforeunload doesn't ask a second time */
 let leaving = false;
-/** Where "Menu" leads: all games and exercises by age on garon.cz. */
-export const MENU_URL = 'https://garon.cz/deti/';
+/** Where the button leads: the homepage of garon.cz with all projects. */
+export const MENU_URL = 'https://garon.cz/';
 const MENU = new URL(MENU_URL);
 const FROM_MENU = 'g92FromMenu';
 
@@ -44,10 +44,10 @@ export interface ConfirmLeaveOptions {
   leaveLabel?: string;
 }
 
-/** The standard "Odejít do menu?" dialog. Resolves true when the user chooses to leave. */
+/** The standard "Odejít na garon.cz?" dialog. Resolves true when the user chooses to leave. */
 export async function confirmLeave(o: ConfirmLeaveOptions = {}): Promise<boolean> {
   const d = openDialog({
-    title: o.title ?? 'Odejít do menu?',
+    title: o.title ?? 'Odejít na garon.cz?',
     icon: UI_ICONS.grid,
     kind: 'confirm-leave',
     content: `<p class="g92-muted">${escapeHTML(o.message ?? 'Rozehraná hra se neuloží.')}</p>`,
@@ -129,7 +129,7 @@ export function isStandalone(): boolean {
   }
 }
 
-/** Did the user arrive at this page from the family menu (same tab)? */
+/** Did the user arrive at this page from the homepage of garon.cz (same tab)? */
 export function cameFromMenu(): boolean {
   try {
     return (history.state as Record<string, unknown> | null)?.[FROM_MENU] === true;
@@ -138,7 +138,7 @@ export function cameFromMenu(): boolean {
   }
 }
 
-/** Show the "Menu" link? Hidden in an installed app that wasn't opened from the menu (out of scope). */
+/** Show the way to garon.cz? Hidden in an installed app that wasn't opened from there (out of scope). */
 export function menuLinkAvailable(): boolean {
   return !isStandalone() || cameFromMenu();
 }
@@ -155,8 +155,8 @@ interface NavApi {
 }
 
 /**
- * Navigate to the menu (or `href`) the family way: guard → history back when we came from the menu →
- * otherwise a normal navigation. Pass { skipGuard: true } from an explicit "Menu" choice (pause/results).
+ * Navigate to garon.cz (or `href`) the family way: guard → history back when we came from there →
+ * otherwise a normal navigation. Pass { skipGuard: true } from an explicit choice (pause/results).
  */
 export async function goToMenu(opts: { href?: string; skipGuard?: boolean } = {}): Promise<boolean> {
   if (!opts.skipGuard && !(await canLeave())) return false;
@@ -191,9 +191,9 @@ export async function goToMenu(opts: { href?: string; skipGuard?: boolean } = {}
   return true;
 }
 
-/** Is this URL the family menu page (MENU_URL)? */
+/** Is this URL the homepage of garon.cz (MENU_URL)? The apps live right below it, so only the exact path counts. */
 function isMenu(u: URL): boolean {
-  return u.origin === MENU.origin && u.pathname.startsWith(MENU.pathname);
+  return u.origin === MENU.origin && u.pathname === MENU.pathname;
 }
 
 function appRoot(): string {

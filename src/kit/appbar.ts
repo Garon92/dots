@@ -8,9 +8,9 @@
  * Attributes
  *   app          app id from apps.ts (name, icon, accent)            required
  *   heading      title override (default: app name)
- *   back         href of the back link (default MENU_URL = garon.cz/deti/; "none" hides it; hidden in an
+ *   back         href of the back link (default MENU_URL = https://garon.cz/; "none" hides it; hidden in an
  *                installed app launched on its own)
- *   back-label   text of the back link (default "Menu")
+ *   back-label   text of the back link (default "garon.cz")
  *   fullscreen   show a fullscreen toggle; value may be a CSS selector of the element to fullscreen
  *   help         show a "?" button → dispatches `g92-help` (cancelable); default opens setHelp() content
  *   no-sound     hide the sound toggle
@@ -24,7 +24,7 @@
  *   title        replaces the icon + title block
  *   start        after the back link (e.g. a breadcrumb)
  * Events (bubbling, composed)
- *   g92-back (cancelable)       "Menu" pressed; preventDefault() to handle it yourself. Otherwise the leave
+ *   g92-back (cancelable)       back link pressed; preventDefault() to handle it yourself. Otherwise the leave
  *                               guard (nav.ts: guardLeave/setLeaveGuard) is asked, then goToMenu().
  *   g92-help (cancelable)       help button pressed; default: showHelp() if setHelp() was used
  *   g92-settings (cancelable)   settings pressed; preventDefault() to show your own UI
@@ -166,7 +166,7 @@ a:focus:not(:focus-visible), button:focus:not(:focus-visible) { outline: none; }
 ::slotted([slot="actions"]) { flex: none; }
 ::slotted([slot="title"]) { flex: 1 1 auto; min-width: 0; }
 .btn svg, .icon svg { display: block; }
-/* very narrow: "Menu" label dropped (the grid icon stays — never a bare chevron) */
+/* very narrow: the "garon.cz" label dropped (the grid icon stays — never a bare chevron) */
 .back.icon-only .label { display: none; }
 .back.icon-only { width: 44px; padding: 0; justify-content: center; }
 /* hidden twin of .name used to measure the title's natural width */
@@ -434,9 +434,9 @@ export class G92Appbar extends HTMLElement {
     const hideBack = back === 'none' || (!customBack && !menuLinkAvailable());
     e.back.hidden = hideBack;
     e.back.href = back && back !== 'none' ? back : MENU_URL;
-    const backLabel = this.getAttribute('back-label') || 'Menu';
+    const backLabel = this.getAttribute('back-label') || LABELS.menu;
     e.backLabel.textContent = backLabel;
-    e.back.setAttribute('aria-label', customBack ? `Zpět: ${backLabel}` : `${backLabel} – všechny hry a cvičení`);
+    e.back.setAttribute('aria-label', customBack ? `Zpět: ${backLabel}` : `${backLabel} – všechny projekty`);
     e.help.hidden = !this.hasAttribute('help');
     e.sound.hidden = this.hasAttribute('no-sound');
     e.settings.hidden = this.hasAttribute('no-settings');
@@ -453,7 +453,7 @@ export class G92Appbar extends HTMLElement {
 
   /**
    * Narrow screens, in this order: 1) collapse the title to the icon tile when the name would be truncated,
-   * 2) if the bar still overflows, drop the "Menu" label (the grid icon stays).
+   * 2) if the bar still overflows, drop the "garon.cz" label (the grid icon stays).
    */
   #fit(): void {
     const e = this.#els;
@@ -474,7 +474,7 @@ export class G92Appbar extends HTMLElement {
       // B: name → icon tile only
       e.name.classList.toggle('is-collapsed', collapse);
     }
-    // C: still no room (title squeezed below the icon tile or bar overflowing) → icon-only "Menu"
+    // C: still no room (title squeezed below the icon tile or bar overflowing) → icon-only link
     const iconNeed = customTitle ? 0 : e.icon.offsetWidth;
     if (!e.back.hidden && (bar.scrollWidth > bar.clientWidth + 1 || (!customTitle && e.title.clientWidth + 0.5 < iconNeed))) {
       e.back.classList.add('icon-only');
