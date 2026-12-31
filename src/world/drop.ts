@@ -22,6 +22,14 @@ export function areaOf(s: Shape): number {
   return (4 * s.a * s.b * sum) / N;
 }
 export const inside = (s: Shape, x: number, y: number, k = 1): boolean => Math.abs((x - s.x) / s.a) ** s.round + Math.abs((y - s.y) / s.b) ** s.round < k ** s.round;
+/** Throws the dice until a place lies in the drop; a drop squeezed to nothing gets its middle, nobody throws for ever. */
+export function somewhere(s: Shape, toss: () => readonly [number, number]): readonly [number, number] {
+  for (let i = 0; i < 200; i++) {
+    const at = toss();
+    if (inside(s, at[0], at[1], 0.97)) return at;
+  }
+  return [s.x, s.y];
+}
 
 export function dishOf(r: Recipe, s: Shape): DishSpec {
   const p = r.physics;

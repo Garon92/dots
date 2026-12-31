@@ -529,6 +529,20 @@ export class AudioEngine {
     return midi;
   }
 
+  /**
+   * The `step`-th tone of the music's current chord, counted up from the note `above` (0 = the first one at or over it).
+   * It is counted, not looked for: no step and no chord, however odd, can keep it going round and round.
+   */
+  chordTone(step: number, above: number): number {
+    const pcs = this.harmony();
+    const from = Math.round(above);
+    const up: number[] = [];
+    for (let d = 0; d < 12; d++) if (pcs.includes((((from + d) % 12) + 12) % 12)) up.push(from + d);
+    if (!up.length) return from;
+    const k = Math.max(0, Math.min(60, Math.round(step) || 0));
+    return up[k % up.length]! + 12 * Math.floor(k / up.length);
+  }
+
   /** A mixer channel for the music player, or for a phrase on top of it. */
   channel(gain: number, pan: number, send: number, bus: BusName = 'music'): { input: GainNode; free(): void } {
     const ctx = this.ctx!;

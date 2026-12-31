@@ -5,7 +5,7 @@ import { Lens } from './render/lens';
 import type { LookId } from './render/looks';
 import { MAX_DISHES, Sim, WIDTH, type DishSpec, type Snapshot, type Touch } from './sim/sim';
 import type { Body } from './world/bodies';
-import { areaOf, dishOf, inside, pour, type Crowd, type Shape } from './world/drop';
+import { areaOf, dishOf, inside, pour, somewhere, type Crowd, type Shape } from './world/drop';
 import { Observer } from './world/observer';
 import { countsOf, crowdOf, type Recipe } from './world/recipe';
 
@@ -332,9 +332,7 @@ export class Stage {
         const i = empty.pop() ?? this.used++;
         if (i >= rows) break;
         short[c]!--;
-        let [x, y] = [0, 0];
-        do [x, y] = [s.x + (Math.random() * 2 - 1) * s.a, s.y + (Math.random() * 2 - 1) * s.b];
-        while (!inside(s, x, y, 0.97));
+        const [x, y] = somewhere(s, () => [s.x + (Math.random() * 2 - 1) * s.a, s.y + (Math.random() * 2 - 1) * s.b]);
         state.set([x, y, 0, 0], i * 4);
         kind.set([c, dish, Math.random() * 256, 0], i * 4);
         this.filled.set(i, this.time);

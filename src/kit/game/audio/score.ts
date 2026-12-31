@@ -219,7 +219,7 @@ export function voicing(chord: Chord, center: number, count: number, prev?: read
       let n = center - 12 + shift * 12 + ((((order[0]! - center) % 12) + 12) % 12);
       for (let i = 0; i < count; i++) {
         const pc = order[i % order.length]!;
-        while (((n % 12) + 12) % 12 !== pc) n++;
+        n += (((pc - n) % 12) + 12) % 12;
         notes.push(n);
         n++;
       }

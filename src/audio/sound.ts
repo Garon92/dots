@@ -250,9 +250,7 @@ export class Sound {
   }
   /** The i-th step of the present chord above a note. */
   private step(i: number, above: number): number {
-    const pcs = this.engine.harmony();
-    let m = above;
-    for (let k = 0; ; m++) if (pcs.includes(((m % 12) + 12) % 12) && k++ >= i) return m;
+    return this.engine.chordTone(i, above);
   }
   /** seconds in a beat */
   private get beat(): number {

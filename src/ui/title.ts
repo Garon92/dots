@@ -3,7 +3,7 @@ import { h } from '../kit/dom';
 import type { GameUi } from '../kit/game/ui';
 import type { Drop, Stage } from '../stage';
 import { dice } from '../world/rng';
-import { inside, type Crowd } from '../world/drop';
+import { somewhere, type Crowd } from '../world/drop';
 import { fixRecipe } from '../world/recipe';
 import { worldOf } from '../world/worlds';
 import type { Page } from './page';
@@ -111,9 +111,7 @@ export class TitlePage implements Page {
     for (let i = 0; i < n; i++) {
       const p = name[i];
       // everybody starts somewhere around and finds his place
-      let [x, y] = [0, 0];
-      do [x, y] = p ? [p.x + (rng() - 0.5) * 9, p.y - middle + (rng() - 0.5) * 9] : [(rng() * 2 - 1) * a, (rng() * 2 - 1) * b];
-      while (!inside(shape, x, y, 0.97));
+      const [x, y] = somewhere(shape, () => (p ? [p.x + (rng() - 0.5) * 9, p.y - middle + (rng() - 0.5) * 9] : [(rng() * 2 - 1) * a, (rng() * 2 - 1) * b]));
       crowd.state.set([x, y, 0, 0], i * 4);
       crowd.kind.set([p ? p.k : 4 + (i % 4), 0, rng() * 256, 0], i * 4);
       if (p) goals.set([p.x, p.y - middle, 1], i * 4);
